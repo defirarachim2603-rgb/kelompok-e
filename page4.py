@@ -14,3 +14,10 @@ import streamlit as st
 st.title("👥 Profil Pembuat Website")
 st.caption("Profil")
 
+st.write('''
+Kami kelompok E, beranggotakan:
+- Putra
+- Defira
+- Jovita
+- Novi
+''')
