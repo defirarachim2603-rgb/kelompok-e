@@ -17,8 +17,8 @@ st.set_page_config (
     layout="wide"
 )
 
-st.title("Proyek Kelompok 007")
-st.caption("Aplikasi streamlit kelompok 007")
+st.title("Proyek Kelompok E")
+st.caption("Aplikasi streamlit kelompok E")
 
 pages = [
     st.Page("page1.py", title="Home", icon="📋"),
