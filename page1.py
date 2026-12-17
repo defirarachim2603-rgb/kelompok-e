@@ -6,18 +6,18 @@ from pathlib import Path
 from io import BytesIO
 
 # ============================================================
-# 1. PAGE CONFIGURATION
+# 1. KONFIGURASI HALAMAN
 # ============================================================
 
 st.set_page_config(
-    page_title="US Recession Probability Tracker",
+    page_title="Cek Peluang Resesi AS",
     page_icon="📉",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # ============================================================
-# 2. CUSTOM CSS - MODERN FINANCIAL DESIGN
+# 2. CUSTOM CSS - DESAIN KEUANGAN MODERN
 # ============================================================
 
 st.markdown("""
@@ -223,30 +223,30 @@ div[data-testid="stMetric"] {
 # ============================================================
 
 st.sidebar.markdown("""
-# 📊 ECONOMIC OUTLOOK
+# 📊 KONDISI EKONOMI
 
-### US Recession Tracker
+### Pelacak Resesi AS
 
-An interactive platform to explore US recession risk and macroeconomic conditions.
+Dashboard simpel untuk mantau peluang resesi dan kondisi ekonomi Amerika Serikat.
 
 ---
 """)
 
-st.sidebar.markdown("### 📁 DATA MANAGEMENT")
+st.sidebar.markdown("### 📁 DATA")
 
 st.sidebar.caption(
-    "Pastikan keenam file CSV berada di folder yang sama dengan app.py "
-    "atau upload melalui menu berikut."
+    "Pastikan 6 file CSV-nya ada di folder yang sama, "
+    "atau bisa juga upload langsung di sini."
 )
 
 uploaded_files = st.sidebar.file_uploader(
-    "Upload CSV datasets",
+    "Upload file CSV",
     type=["csv"],
     accept_multiple_files=True
 )
 
 # ============================================================
-# 4. DATA LOADING
+# 4. LOAD DATA
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
@@ -289,14 +289,13 @@ rp = datasets["recession_probability.csv"]
 
 if rp is None:
     st.error(
-        "File recession_probability.csv belum ditemukan. "
-        "Upload file tersebut melalui sidebar atau letakkan "
-        "di folder yang sama dengan app.py."
+        "File recession_probability.csv belum ketemu nih. "
+        "Coba upload lewat sidebar atau taruh di folder yang sama sama file aplikasinya."
     )
     st.stop()
 
 # ============================================================
-# 5. DATA PREPARATION
+# 5. PERSIAPAN DATA
 # ============================================================
 
 def prepare_data(df):
@@ -317,7 +316,7 @@ credit = prepare_data(datasets["credit_spreads.csv"])
 news = prepare_data(datasets["macro_news_sentiment.csv"])
 
 if "recession_probability" not in rp.columns:
-    st.error("Kolom recession_probability tidak ditemukan dalam dataset.")
+    st.error("Kolom recession_probability nggak ada di dataset.")
     st.stop()
 
 rp["recession_probability"] = pd.to_numeric(
@@ -327,13 +326,22 @@ rp["recession_probability"] = pd.to_numeric(
 valid_rp = rp.dropna(subset=["recession_probability"])
 
 if valid_rp.empty:
-    st.error("Tidak ada data probabilitas resesi yang valid.")
+    st.error("Belum ada data probabilitas resesi yang bisa dibaca.")
     st.stop()
 
 latest = valid_rp.iloc[-1]
 latest_date = latest["date"]
 probability = float(latest["recession_probability"])
-risk_tier = str(latest.get("risk_tier", "Not Available")).title()
+raw_risk_tier = str(latest.get("risk_tier", "Not Available")).title()
+
+risk_tier_map = {
+    "Low": "Rendah",
+    "Moderate": "Sedang",
+    "Elevated": "Waspada",
+    "High": "Tinggi"
+}
+risk_tier = risk_tier_map.get(raw_risk_tier, raw_risk_tier)
+
 historical_min = valid_rp["recession_probability"].min()
 historical_max = valid_rp["recession_probability"].max()
 total_observations = len(valid_rp)
@@ -341,17 +349,17 @@ start_date = valid_rp["date"].min()
 end_date = valid_rp["date"].max()
 
 # ============================================================
-# 6. HERO SECTION
+# 6. BAGIAN HERO
 # ============================================================
 
 st.markdown("""
 <div class="hero">
-<div class="hero-label">ECONOMIC INTELLIGENCE PLATFORM &nbsp; | &nbsp; UNITED STATES</div>
-<h1>US Recession<br>Probability Tracker</h1>
-<p>Understanding economic uncertainty through data. Explore the probability of a US recession by examining financial markets, macroeconomic indicators, GDP growth, credit conditions, and economic news sentiment.</p>
-<span class="hero-pill">📈 2000 – Present</span>
-<span class="hero-pill">📊 Data Driven Analysis</span>
-<span class="hero-pill">🌎 US Economy</span>
+<div class="hero-label">DASHBOARD EKONOMI &nbsp; | &nbsp; AMERIKA SERIKAT</div>
+<h1>Pelacak Probabilitas<br>Resesi Amerika Serikat</h1>
+<p>Biar nggak nebak-nebak soal arah ekonomi, di sini kita lihat seberapa besar peluang resesi AS lewat data nyata—mulai dari pasar obligasi, kondisi kerja, pertumbuhan PDB, kredit, sampai sentimen berita.</p>
+<span class="hero-pill">📈 Data 2000 – Sekarang</span>
+<span class="hero-pill">📊 Berbasis Data</span>
+<span class="hero-pill">🌎 Ekonomi AS</span>
 </div>
 """, unsafe_allow_html=True)
 
@@ -359,13 +367,13 @@ st.write("")
 st.write("")
 
 # ============================================================
-# 7. LATEST ECONOMIC SNAPSHOT
+# 7. RINGKASAN EKONOMI TERKINI
 # ============================================================
 
 st.markdown("""
-<div class="section-label">MARKET OVERVIEW</div>
-<div class="section-title">The Latest Economic Snapshot</div>
-<div class="section-description">A quick overview of the current recession probability and historical risk conditions.</div>
+<div class="section-label">KONDISI TERBARU</div>
+<div class="section-title">Gambaran Singkat Saat Ini</div>
+<div class="section-description">Cek cepat angka peluang resesi terbaru dan rentang risikonya selama ini.</div>
 """, unsafe_allow_html=True)
 
 def create_kpi(label, value, note, color="#172554"):
@@ -384,58 +392,57 @@ risk_colors = {
     "High": "#dc2626"
 }
 
-risk_color = risk_colors.get(risk_tier, "#64748b")
+risk_color = risk_colors.get(raw_risk_tier, "#64748b")
 
 c1, c2, c3, c4 = st.columns(4)
 
 with c1:
     create_kpi(
-        "RECESSION PROBABILITY",
+        "PELUANG RESESI",
         f"{probability:.2f}%",
-        "Latest available model estimate",
+        "Angka terbaru dari model",
         "#2563eb"
     )
 
 with c2:
     create_kpi(
-        "CURRENT RISK LEVEL",
+        "LEVEL RISIKO",
         risk_tier,
-        "Based on dataset risk_tier",
+        "Sesuai kategori di dataset",
         risk_color
     )
 
 with c3:
     create_kpi(
-        "HISTORICAL RANGE",
+        "REKOR TERENDAH – TERTINGGI",
         f"{historical_min:.1f}% – {historical_max:.1f}%",
-        "Minimum and maximum probability",
+        "Rentang sejarahnya",
         "#7c3aed"
     )
 
 with c4:
     create_kpi(
-        "TOTAL OBSERVATIONS",
+        "JUMLAH DATA",
         f"{total_observations:,}",
         f"{start_date:%b %Y} – {end_date:%b %Y}",
         "#0891b2"
     )
 
 st.caption(
-    f"Latest dataset observation: {latest_date:%d %B %Y}. "
-    "Values are taken from the uploaded dataset."
+    f"Data terakhir: {latest_date:%d %B %Y}. Semua angka ditarik langsung dari dataset."
 )
 
 # ============================================================
-# 8. RECESSION PROBABILITY CHART
+# 8. GRAFIK PROBABILITAS RESESI
 # ============================================================
 
 st.write("")
 st.write("")
 
 st.markdown("""
-<div class="section-label">HISTORICAL ANALYSIS</div>
-<div class="section-title">US Recession Probability Over Time</div>
-<div class="section-description">Track the evolution of recession risk from 2000 to the latest observation in the dataset.</div>
+<div class="section-label">TREN HISTORIS</div>
+<div class="section-title">Naik-Turunnya Peluang Resesi AS</div>
+<div class="section-description">Lihat perjalanan risiko resesi dari tahun 2000 sampai data terbaru.</div>
 """, unsafe_allow_html=True)
 
 chart = go.Figure()
@@ -450,11 +457,11 @@ chart.add_trace(
         x=valid_rp["date"],
         y=valid_rp["recession_probability"],
         mode="lines",
-        name="Recession Probability",
+        name="Peluang Resesi",
         line=dict(color="#2563eb", width=3),
         fill="tozeroy",
         fillcolor="rgba(37,99,235,0.09)",
-        hovertemplate="<b>%{x|%B %Y}</b><br>Probability: %{y:.2f}%<extra></extra>"
+        hovertemplate="<b>%{x|%B %Y}</b><br>Peluang: %{y:.2f}%<extra></extra>"
     )
 )
 
@@ -463,7 +470,7 @@ chart.add_trace(
         x=[latest_date],
         y=[probability],
         mode="markers",
-        name="Latest Observation",
+        name="Posisi Terbaru",
         marker=dict(color="#f97316", size=13, line=dict(color="white", width=2))
     )
 )
@@ -474,8 +481,8 @@ chart.update_layout(
     plot_bgcolor="white",
     font=dict(family="DM Sans", color="#475569"),
     margin=dict(l=20, r=20, t=35, b=20),
-    xaxis=dict(title="Year", showgrid=False),
-    yaxis=dict(title="Recession Probability (%)", range=[0, 100], gridcolor="#e9eff8"),
+    xaxis=dict(title="Tahun", showgrid=False),
+    yaxis=dict(title="Peluang Resesi (%)", range=[0, 100], gridcolor="#e9eff8"),
     legend=dict(orientation="h", y=1.12),
     hovermode="x unified"
 )
@@ -483,30 +490,30 @@ chart.update_layout(
 st.plotly_chart(chart, use_container_width=True, config={"displayModeBar": False})
 
 st.caption(
-    "Note: Background color bands are visual reference zones, "
-    "not official recession thresholds or model classifications."
+    "Info: Warna latar hijau-kuning-oranye-merah cuma buat bantu lihat level risiko secara visual aja, "
+    "bukan patokan resmi resesi."
 )
 
 # ============================================================
-# 9. WHAT DOES THIS WEBSITE TRACK?
+# 9. APA SAJA YANG KITA CEK?
 # ============================================================
 
 st.write("")
 st.write("")
 
 st.markdown("""
-<div class="section-label">WHAT WE ANALYZE</div>
-<div class="section-title">Six Key Economic Dimensions</div>
-<div class="section-description">A recession cannot be understood through one indicator alone. This tracker brings together multiple economic signals.</div>
+<div class="section-label">YANG KITA PANTAU</div>
+<div class="section-title">6 Hal Utama yang Dilihat</div>
+<div class="section-description">Resesi nggak bisa dinilai dari satu angka doang. Makanya kita gabungin 6 sisi ekonomi ini.</div>
 """, unsafe_allow_html=True)
 
 features = [
-    ("📉", "Yield Curve", "Examines the relationship between long-term and short-term Treasury yields. Yield curve inversion can provide an important warning signal."),
-    ("👥", "Labor Market", "Monitors unemployment rates, initial jobless claims, and Sahm Rule-related indicators to understand changes in employment conditions."),
-    ("🏭", "Macroeconomic Indicators", "Tracks inflation, consumer sentiment, retail sales, industrial production, money supply, and other important economic variables."),
-    ("📊", "GDP Growth", "Evaluates quarterly economic growth and identifies periods of economic contraction using GDP-related indicators."),
-    ("💳", "Credit Spreads", "Measures differences in corporate bond yields to understand credit risk and financial market stress."),
-    ("📰", "News Sentiment", "Explores economic news sentiment to identify recession-risk narratives and potential recovery signals.")
+    ("📉", "Yield Curve", "Melihat selisih bunga obligasi AS jangka panjang dan pendek. Kalau terbalik (inversi), biasanya jadi tanda peringatan dini."),
+    ("👥", "Pasar Kerja", "Cek angka pengangguran, klaim bantuan pengangguran, sampai indikator Sahm Rule buat lihat kesehatan lapangan kerja."),
+    ("🏭", "Indikator Makro", "Mantau inflasi, belanja masyarakat, sentimen konsumen, produksi industri, dan peredaran uang (M2)."),
+    ("📊", "Pertumbuhan PDB (GDP)", "Lihat ekonomi AS lagi tumbuh atau justru melambat/kontraksi setiap kuartalnya."),
+    ("💳", "Spread Kredit", "Cek selisih bunga obligasi perusahaan buat tahu apakah pasar kredit lagi santai atau lagi tegang."),
+    ("📰", "Sentimen Berita", "Melihat nada berita ekonomi terbaru—apakah lebih banyak berita soal kekhawatiran resesi atau sinyal pemulihan.")
 ]
 
 cols = st.columns(3)
@@ -524,16 +531,16 @@ for i, (icon, title, description) in enumerate(features):
         st.write("")
 
 # ============================================================
-# 10. ECONOMIC INDICATOR SNAPSHOT
+# 10. ANGKA DI BALIK PELUANG
 # ============================================================
 
 st.write("")
 st.write("")
 
 st.markdown("""
-<div class="section-label">ECONOMIC SIGNALS</div>
-<div class="section-title">Behind the Probability</div>
-<div class="section-description">Selected economic indicators from the latest available observation in the recession probability dataset.</div>
+<div class="section-label">ANGKA KUNCI</div>
+<div class="section-title">Indikator di Balik Angka Tadi</div>
+<div class="section-description">Beberapa data penting dari posisi terbaru di dataset kita.</div>
 """, unsafe_allow_html=True)
 
 def metric_from_latest(column, label, suffix="", decimals=2):
@@ -545,30 +552,30 @@ def metric_from_latest(column, label, suffix="", decimals=2):
 
 m1, m2, m3 = st.columns(3)
 with m1:
-    metric_from_latest("t10y2y", "10Y – 2Y Treasury Spread", " pp")
+    metric_from_latest("t10y2y", "Selisih Obligasi 10Y – 2Y", " pp")
 with m2:
-    metric_from_latest("t10y3m", "10Y – 3M Treasury Spread", " pp")
+    metric_from_latest("t10y3m", "Selisih Obligasi 10Y – 3M", " pp")
 with m3:
-    metric_from_latest("gdp_growth_qoq_ann", "GDP Growth (Annualized)", "%")
+    metric_from_latest("gdp_growth_qoq_ann", "Pertumbuhan GDP", "%")
 
 m4, m5, m6 = st.columns(3)
 with m4:
-    metric_from_latest("unemployment_rate", "Unemployment Rate", "%")
+    metric_from_latest("unemployment_rate", "Tingkat Pengangguran", "%")
 with m5:
-    metric_from_latest("cpi_yoy_pct", "CPI Inflation (YoY)", "%")
+    metric_from_latest("cpi_yoy_pct", "Inflasi CPI (Tahunan)", "%")
 with m6:
-    metric_from_latest("consumer_sentiment", "Consumer Sentiment", "", 1)
+    metric_from_latest("consumer_sentiment", "Sentimen Konsumen", "", 1)
 
 # ============================================================
-# 11. WHY IS THIS WEBSITE IMPORTANT?
+# 11. KENAPA INI PENTING?
 # ============================================================
 
 st.write("")
 st.write("")
 
 st.markdown("""
-<div class="section-label">WHY IT MATTERS</div>
-<div class="section-title">Why Should You Read This Website?</div>
+<div class="section-label">KENAPA PENTING?</div>
+<div class="section-title">Kenapa Perlu Lihat Dashboard Ini?</div>
 """, unsafe_allow_html=True)
 
 left, right = st.columns([1.3, 1])
@@ -576,15 +583,15 @@ left, right = st.columns([1.3, 1])
 with left:
     st.markdown("""
 <div class="why-box">
-<h3>Understanding the Economy Before It Changes.</h3>
-<p>Economic recessions rarely happen without warning. Changes in financial markets, employment, production, inflation, and consumer confidence may provide important signals about the direction of the economy.</p>
-<p>This website combines multiple economic indicators into one analytical platform, allowing readers to explore historical trends and understand how recession risks develop over time.</p>
-<p><b>What makes this website valuable?</b></p>
-<p>✓ Historical comparison from 2000 to present.<br>
-✓ Multiple economic indicators in one platform.<br>
-✓ Interactive visualizations and data exploration.<br>
-✓ Better understanding of economic warning signals.<br>
-✓ Support for economic research and informed discussion.</p>
+<h3>Biar Nggak Kaget Pas Ekonomi Berubah.</h3>
+<p>Resesi itu jarang datang tiba-tiba tanpa kode. Biasanya kelihatan duluan dari pergerakan pasar keuangan, angka pengangguran, inflasi, sampai daya beli masyarakat.</p>
+<p>Di sini, semua indikator itu kita kumpulin jadi satu tempat yang rapi, jadi kita bisa lihat trennya dari tahun 2000 sampai sekarang tanpa ribet buka banyak file.</p>
+<p><b>Apa aja enaknya pakai website ini?</b></p>
+<p>✓ Bisa bandingin sejarah ekonomi dari tahun 2000.<br>
+✓ Semua indikator penting kumpul di satu layar.<br>
+✓ Grafiknya interaktif, tinggal arahin kursor aja.<br>
+✓ Lebih gampang nangkep sinyal awal perlambatan ekonomi.<br>
+✓ Cocok banget buat bahan belajar, tugas, atau diskusi.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -592,15 +599,15 @@ with right:
     st.markdown("""
 <div class="info-card" style="min-height:100%;">
 <div class="info-icon">🌎</div>
-<h3>The Bigger Picture</h3>
-<p>The United States economy plays an important role in the global financial system.</p>
-<p>A slowdown in the US economy can influence international trade, financial markets, investment flows, and global economic confidence.</p>
-<p>Understanding recession probability is therefore relevant not only to economists, but also to researchers, students, businesses, and financial market observers.</p>
+<h3>Kenapa Harus AS?</h3>
+<p>Ekonomi Amerika Serikat punya pengaruh gede banget ke keuangan dunia.</p>
+<p>Kalau ekonomi AS lagi lesu, efeknya biasanya ikut terasa ke perdagangan global, pasar saham, arus investasi, sampai kepercayaan pasar di banyak negara.</p>
+<p>Makanya, mantau risiko resesi AS itu berguna banget—nggak cuma buat ekonom, tapi juga buat mahasiswa, pebisnis, dan investor.</p>
 </div>
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 12. NEWS SENTIMENT OVERVIEW
+# 12. RINGKASAN SENTIMEN BERITA
 # ============================================================
 
 if news is not None and "sentiment_cat" in news.columns:
@@ -608,9 +615,9 @@ if news is not None and "sentiment_cat" in news.columns:
     st.write("")
 
     st.markdown("""
-<div class="section-label">ECONOMIC NEWS</div>
-<div class="section-title">What Is the News Sentiment Saying?</div>
-<div class="section-description">A quick overview of the sentiment categories contained in the economic news dataset.</div>
+<div class="section-label">BERITA EKONOMI</div>
+<div class="section-title">Suasana Berita Ekonomi Terbaru</div>
+<div class="section-description">Perbandingan nada berita (positif, netral, negatif) yang ada di dataset kita.</div>
 """, unsafe_allow_html=True)
 
     sentiment_counts = (
@@ -621,12 +628,12 @@ if news is not None and "sentiment_cat" in news.columns:
         .value_counts()
         .reset_index()
     )
-    sentiment_counts.columns = ["Sentiment", "Articles"]
+    sentiment_counts.columns = ["Sentimen", "Artikel"]
 
     fig_sentiment = px.pie(
         sentiment_counts,
-        names="Sentiment",
-        values="Articles",
+        names="Sentimen",
+        values="Artikel",
         hole=0.60,
         color_discrete_sequence=["#2563eb", "#8b5cf6", "#06b6d4", "#f59e0b", "#94a3b8"]
     )
@@ -634,48 +641,48 @@ if news is not None and "sentiment_cat" in news.columns:
         height=330,
         paper_bgcolor="white",
         font=dict(family="DM Sans"),
-        legend_title_text="News Sentiment"
+        legend_title_text="Sentimen Berita"
     )
     st.plotly_chart(fig_sentiment, use_container_width=True)
 
     if "title" in news.columns:
-        st.markdown("#### Latest Economic Headlines")
+        st.markdown("#### 5 Berita Ekonomi Teratas")
         display_cols = [c for c in ["date", "source", "title", "sentiment_cat"] if c in news.columns]
         recent_news = news.sort_values("date", ascending=False).head(5)
         st.dataframe(recent_news[display_cols], use_container_width=True, hide_index=True)
 
 # ============================================================
-# 13. DATA COVERAGE
+# 13. DAFTAR DATASET
 # ============================================================
 
 st.write("")
 st.write("")
 
 st.markdown("""
-<div class="section-label">DATA OVERVIEW</div>
-<div class="section-title">Our Data Coverage</div>
-<div class="section-description">The supporting datasets used in this economic tracker.</div>
+<div class="section-label">DATA YANG DIPAKAI</div>
+<div class="section-title">Daftar Dataset Kita</div>
+<div class="section-description">Ini 6 file data yang dipakai buat nampilin semua grafik di dashboard.</div>
 """, unsafe_allow_html=True)
 
 data_summary = []
 for filename, df in datasets.items():
     if df is not None:
         data_summary.append({
-            "Dataset": filename,
-            "Observations": f"{len(df):,}",
-            "Status": "Available"
+            "Nama File": filename,
+            "Jumlah Baris": f"{len(df):,}",
+            "Status": "Siap dipakai"
         })
     else:
         data_summary.append({
-            "Dataset": filename,
-            "Observations": "-",
-            "Status": "Not uploaded"
+            "Nama File": filename,
+            "Jumlah Baris": "-",
+            "Status": "Belum di-upload"
         })
 
 st.dataframe(pd.DataFrame(data_summary), use_container_width=True, hide_index=True)
 
 # ============================================================
-# 14. DISCLAIMER
+# 14. CATATAN PENTING
 # ============================================================
 
 st.write("")
@@ -683,10 +690,10 @@ st.write("")
 
 st.markdown("""
 <div class="why-box">
-<h3>⚠️ Important Disclaimer</h3>
-<p>This website is developed for educational, analytical, and research purposes. The recession probability displayed is based on the supplied dataset and its underlying model.</p>
-<p>Probability estimates should not be interpreted as guaranteed predictions of future economic conditions. Economic indicators may be revised, delayed, or affected by changes in data availability and methodology.</p>
-<p>This platform does not provide financial or investment advice.</p>
+<h3>⚠️ Catatan Kecil (Disclaimer)</h3>
+<p>Website ini dibuat untuk keperluan belajar, analisis, dan tugas kuliah. Angka peluang resesi di sini dihitung berdasarkan data dan model yang tersedia di dataset.</p>
+<p>Jadi, jangan dianggap sebagai ramalan pasti soal masa depan ya—karena data ekonomi juga bisa direvisi atau berubah sewaktu-waktu.</p>
+<p>Dashboard ini bukan ajakan atau saran untuk beli/jual aset investasi.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -696,9 +703,9 @@ st.markdown("""
 
 st.markdown("""
 <div class="footer">
-<b>US RECESSION PROBABILITY TRACKER</b><br>
-Understanding Economic Uncertainty Through Data.<br><br>
-Historical Economic Analysis | 2000 – Present<br>
-Developed with Python, Streamlit, Pandas & Plotly
+<b>PELACAK PROBABILITAS RESESI AS</b><br>
+Baca Arah Ekonomi Lewat Data.<br><br>
+Analisis Historis | 2000 – Sekarang<br>
+Dibuat dengan Python, Streamlit, Pandas & Plotly
 </div>
 """, unsafe_allow_html=True)
