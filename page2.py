@@ -281,9 +281,9 @@ st.markdown(f"""
 
 st.write("")
 
-# Tampilkan gambar ilustrasidata.jpeg jika tersedia di folder
+# Tampilkan gambar ilustrasidata.jpeg.jpeg jika tersedia di folder
 banner_path = None
-for fname in ["ilustrasidata.jpeg", "ilustrasidata.jpg", "ilustrasidata.png"]:
+for fname in ["ilustrasidata.jpeg.jpeg", "ilustrasidata.jpeg", "ilustrasidata.jpg", "ilustrasidata.png"]:
     for candidate in [BASE_DIR / fname, Path.cwd() / fname]:
         if candidate.exists():
             banner_path = str(candidate)
@@ -294,7 +294,7 @@ for fname in ["ilustrasidata.jpeg", "ilustrasidata.jpg", "ilustrasidata.png"]:
 if banner_path:
     st.image(banner_path, use_container_width=True)
 else:
-    st.warning("Gambar **`ilustrasidata.jpeg`** belum ketemu. Pastikan file-nya satu folder sama `page3.py` ya.")
+    st.warning("Gambar **`ilustrasidata.jpeg.jpeg`** belum ketemu. Pastikan file-nya satu folder sama `page3.py` ya.")
 
 st.write("")
 
