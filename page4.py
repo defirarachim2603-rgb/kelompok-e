@@ -164,15 +164,12 @@ html, body, [class*="css"] {
 .member-card {
     background: white;
     border-radius: 20px;
-    padding: 22px;
+    padding: 22px 22px 14px 22px;
     border: 1px solid #e5edfa;
     box-shadow: 0 8px 25px rgba(30,64,175,.05);
     text-align: center;
-    height: 100%;
+    min-height: 295px;
     border-bottom: 4px solid #2563eb;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
 }
 
 .member-card.purple { border-bottom-color: #7c3aed; }
@@ -216,25 +213,19 @@ html, body, [class*="css"] {
     color: #64748b;
     font-size: 13px;
     line-height: 1.6;
-    margin-bottom: 16px;
+    min-height: 66px;
 }
 
-.ig-btn {
-    display: inline-block;
-    text-decoration: none !important;
-    background: linear-gradient(120deg, #2563eb, #7c3aed);
-    color: #ffffff !important;
-    font-size: 12.5px;
-    font-weight: 700;
-    padding: 9px 16px;
-    border-radius: 999px;
-    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22);
-    transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.ig-btn:hover {
-    transform: translateY(-2px);
-    opacity: 0.94;
+.member-email {
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 8px;
+    margin-top: 8px;
+    word-break: break-word;
 }
 
 .why-box {
@@ -290,7 +281,49 @@ html, body, [class*="css"] {
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 3. SIDEBAR
+# 3. HELPER GAMBAR & NAVIGASI
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+
+def find_image(filenames):
+    for fname in filenames:
+        for candidate in [
+            BASE_DIR / fname,
+            BASE_DIR / "assets" / fname,
+            BASE_DIR / "images" / fname,
+            Path.cwd() / fname,
+            Path.cwd() / "assets" / fname,
+        ]:
+            if candidate.exists():
+                return str(candidate)
+    return None
+
+def render_quick_nav():
+    nav_targets = [
+        ("page1.py", "🏠 Home", "Ringkasan & KPI"),
+        ("page2.py", "🗂️ Data Explorer", "Tabel & CSV"),
+        ("page3.py", "📈 Visualisasi", "Grafik Interaktif"),
+    ]
+    nav_cols = st.columns(len(nav_targets))
+    for col, (script_name, label, help_text) in zip(nav_cols, nav_targets):
+        target_path = BASE_DIR / script_name
+        with col:
+            if target_path.exists():
+                try:
+                    st.page_link(script_name, label=label, help=help_text, use_container_width=True)
+                    continue
+                except Exception:
+                    pass
+            st.button(
+                f"{label} ({help_text})",
+                key=f"nav_{script_name}",
+                disabled=True,
+                use_container_width=True,
+            )
+
+# ============================================================
+# 4. SIDEBAR
 # ============================================================
 
 st.sidebar.markdown("""
@@ -298,15 +331,21 @@ st.sidebar.markdown("""
 
 ### Profil Kelompok E
 
-Kenalan sama tim di balik **Pelacak Resesi AS**, tujuan pembuatan web ini, dan Instagram tiap anggota.
+Kenalan sama tim di balik **Pelacak Resesi AS**, tujuan pembuatan web ini, kontak email, dan Instagram tiap anggota.
 
 ---
 """)
 
-st.sidebar.info("📧 Kontak:\nanung@trisakti.ac.id")
+st.sidebar.info(
+    "📧 Kontak Tim Kelompok E:\n"
+    "• Joy: jovitadivanya.work@gmail.com\n"
+    "• Defira: defirarachim2603@gmail.com\n"
+    "• Novi: knovi0527@gmail.com\n"
+    "• Putra: putrabzly@gmail.com"
+)
 
 # ============================================================
-# 4. HERO SECTION
+# 5. HERO SECTION
 # ============================================================
 
 st.markdown("""
@@ -324,21 +363,8 @@ st.write("")
 st.write("")
 
 # ============================================================
-# 5. FOTO TIM & TUJUAN PEMBUATAN WEBSITE
+# 6. FOTO TIM, TUJUAN & GAMBAR TEMA EKONOMI
 # ============================================================
-
-BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
-
-def find_team_photo():
-    for candidate in [
-        BASE_DIR / "AhliEkonomi.jpeg",
-        BASE_DIR / "AhliEkonomi.jpg",
-        Path.cwd() / "AhliEkonomi.jpeg",
-        Path.cwd() / "AhliEkonomi.jpg",
-    ]:
-        if candidate.exists():
-            return str(candidate)
-    return None
 
 photo_col, story_col = st.columns([1.05, 1.35], gap="large")
 
@@ -347,12 +373,15 @@ with photo_col:
 <div class="section-label">FOTO TIM</div>
 <div class="section-title">Kelompok E</div>
 """, unsafe_allow_html=True)
-    photo_path = find_team_photo()
-    if photo_path:
+    team_photo_path = find_image(["AhliEkonomi.jpeg", "AhliEkonomi.jpg", "AhliEkonomi.png"])
+    if team_photo_path:
         st.markdown('<div class="photo-frame">', unsafe_allow_html=True)
-        img = Image.open(photo_path)
-        st.image(img, caption="Tim Kelompok E", use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.image(
+            Image.open(team_photo_path),
+            caption="Tim Kelompok E",
+            use_container_width=True,
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
     else:
         st.warning("Foto **`AhliEkonomi.jpeg`** belum ketemu. Taruh di folder yang sama sama `page4.py` ya.")
 
@@ -372,11 +401,24 @@ with story_col:
 </div>
 """, unsafe_allow_html=True)
 
+    st.write("")
+    theme_photo_path = find_image(["tema_ekonomi.jpeg", "tema_ekonomi.jpg", "tema_ekonomi.png"])
+    if theme_photo_path:
+        st.markdown('<div class="photo-frame">', unsafe_allow_html=True)
+        st.image(
+            Image.open(theme_photo_path),
+            caption="Ilustrasi tema: dinamika resesi AS, pasar obligasi, dan sentimen ekonomi",
+            use_container_width=True,
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
+    else:
+        st.caption("Opsional: tambahkan file **`tema_ekonomi.jpeg`** di folder proyek untuk menampilkan ilustrasi tema di bawah kotak tujuan.")
+
 st.write("")
 st.write("")
 
 # ============================================================
-# 6. VISI, MISI & MANFAAT
+# 7. VISI, MISI & MANFAAT
 # ============================================================
 
 st.markdown("""
@@ -414,72 +456,77 @@ st.write("")
 st.write("")
 
 # ============================================================
-# 7. ANGGOTA KELOMPOK E + LINK INSTAGRAM
+# 8. ANGGOTA KELOMPOK E + KONTAK EMAIL & INSTAGRAM
 # ============================================================
 
 st.markdown("""
 <div class="section-label">ANGGOTA TIM</div>
-<div class="section-title">Kelompok E & Instagram</div>
-<div class="section-description">Klik tombol Instagram di bawah tiap kartu buat langsung buka profilnya.</div>
+<div class="section-title">Kelompok E, Tugas, Kontak & Instagram</div>
+<div class="section-description">Setiap anggota memegang satu halaman utama. Klik tombol Instagram di bawah tiap kartu buat langsung buka profilnya.</div>
 """, unsafe_allow_html=True)
 
 members = [
     (
-        "P",
-        "Putra",
-        "@ptrahabibie",
-        "https://www.instagram.com/ptrahabibie?dmpr=MXA0MTUxamhua25xZg==",
-        "Peran: Analisis data, penyusunan alur dashboard, dan pengujian tampilan.",
+        "J",
+        "Joy",
+        "@jovitadivanya",
+        "jovitadivanya.work@gmail.com",
+        "https://www.instagram.com/jovitadivanya?evlk=MTJiZGliajBtdHA1bA==",
+        "Halaman Home (page1.py): Merancang halaman utama, ringkasan indikator, dan grafik peluang resesi.",
         ""
     ),
     (
         "D",
         "Defira",
         "@defirarachim",
+        "defirarachim2603@gmail.com",
         "https://www.instagram.com/defirarachim?evlk=cmdpYzRqbWprc3A5&utm_source=qr",
-        "Peran: Pengelolaan repositori, integrasi halaman, dan koordinasi tim.",
+        "Halaman Data (page2.py): Mengelola 6 dataset CSV, filter tanggal, tabel interaktif, dan download data.",
         "purple"
-    ),
-    (
-        "J",
-        "Joy",
-        "@jovitadivanya",
-        "https://www.instagram.com/jovitadivanya?evlk=MTJiZGliajBtdHA1bA==",
-        "Peran: Desain antarmuka, visualisasi grafik, dan penyesuaian konten.",
-        "cyan"
     ),
     (
         "N",
         "Novi",
         "@novikailaf_",
+        "knovi0527@gmail.com",
         "https://www.instagram.com/novikailaf_?avpt=MTEzc3R1ZzR6dDV4cg==",
-        "Peran: Pengecekan dataset, ringkasan insight, dan penyiapan presentasi.",
+        "Halaman Visualisasi (page3.py): Membuat grafik interaktif lintas indikator dan analisis hubungan data.",
+        "cyan"
+    ),
+    (
+        "P",
+        "Putra",
+        "@ptrahabibie",
+        "putrabzly@gmail.com",
+        "https://www.instagram.com/ptrahabibie?dmpr=MXA0MTUxamhua25xZg==",
+        "Halaman Profil (page4.py): Menyusun profil tim, narasi tujuan proyek, kontak, dan navigasi antar halaman.",
         "green"
     ),
 ]
 
 m_cols = st.columns(4)
-for idx, (initial, name, handle, ig_url, desc, accent) in enumerate(members):
+for idx, (initial, name, handle, email, ig_url, desc, accent) in enumerate(members):
     with m_cols[idx]:
         st.markdown(f"""
 <div class="member-card {accent}">
-<div>
     <div class="member-avatar">{initial}</div>
     <div class="member-name">{name}</div>
     <div class="member-role">{handle}</div>
     <div class="member-desc">{desc}</div>
-</div>
-<div>
-    <a class="ig-btn" href="{ig_url}" target="_blank" rel="noopener noreferrer">📸 Buka Instagram</a>
-</div>
+    <div class="member-email">✉️ {email}</div>
 </div>
 """, unsafe_allow_html=True)
+        st.link_button(
+            "📸 Buka Instagram",
+            ig_url,
+            use_container_width=True,
+        )
 
 st.write("")
 st.write("")
 
 # ============================================================
-# 8. TEKNOLOGI YANG DIPAKAI
+# 9. TEKNOLOGI YANG DIPAKAI
 # ============================================================
 
 st.markdown("""
@@ -499,15 +546,24 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.write("")
+st.write("")
 
 # ============================================================
-# 9. PENUTUP & FOOTER
+# 10. NAVIGASI CEPAT, PENUTUP & FOOTER
 # ============================================================
+
+st.markdown("""
+<div class="section-label">NAVIGASI CEPAT</div>
+<div class="section-title">Lanjut Eksplorasi Halaman Lain</div>
+""", unsafe_allow_html=True)
+render_quick_nav()
+
+st.write("")
 
 st.markdown("""
 <div class="why-box" style="text-align:center;">
 <h3>Makasih Udah Mampir! 🙌</h3>
-<p>Semoga dashboard ini kebantu buat baca tren ekonomi AS. Kalau mau cek angka atau grafiknya lagi, tinggal klik menu di sidebar kiri.</p>
+<p>Semoga dashboard ini kebantu buat baca tren ekonomi AS. Kalau mau cek angka atau grafiknya lagi, pakai tombol di atas atau menu di sidebar kiri.</p>
 </div>
 """, unsafe_allow_html=True)
 
