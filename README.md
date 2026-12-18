@@ -6,7 +6,7 @@ Aplikasi tugas kelompok dapat diakses [di sini](https://ahliekonomi.streamlit.ap
 
 ## Halo Perkenalkan Kami dari kelompok Ahli Makroekonomi Mahasiswa Jurusan Ekonomi Pembangunan semester 5
 
-## Nama Anggota Kelompok
+## Nama Anggota Kelompok 
 1. Jovita Divanya Srituka 
 2. Defira Rachim
 3. Novi Kaila Febriana

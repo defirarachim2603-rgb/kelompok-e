@@ -1,9 +1,16 @@
+#! /usr/bin/env python3
+# vim:fenc=utf-8
+#
+# Copyleft © 2026 Kelompok E <anung@trisakti.ac.id>
+# Distributed under terms of the MIT license.
+
 import streamlit as st
 import pandas as pd
-import plotly.graph_objects as go
 import plotly.express as px
+import plotly.graph_objects as go
 from pathlib import Path
 from io import BytesIO
+import base64
 
 # ============================================================
 # 1. KONFIGURASI HALAMAN
@@ -45,66 +52,6 @@ html, body, [class*="css"] {
 
 [data-testid="stHeader"] {
     background: transparent;
-}
-
-.hero {
-    background:
-    radial-gradient(circle at 85% 20%, rgba(139,92,246,.5), transparent 32%),
-    linear-gradient(120deg, #102c70 0%, #2563eb 55%, #7161d9 100%);
-    border-radius: 28px;
-    padding: 48px 45px;
-    color: white;
-    min-height: 330px;
-    box-shadow: 0 18px 45px rgba(37,99,235,.20);
-    position: relative;
-    overflow: hidden;
-}
-
-.hero:after {
-    content: "US";
-    position: absolute;
-    right: 30px;
-    bottom: -65px;
-    font-family: Manrope;
-    font-weight: 800;
-    font-size: 220px;
-    color: rgba(255,255,255,.07);
-}
-
-.hero-label {
-    color: #bfdbfe;
-    letter-spacing: 3px;
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.hero h1 {
-    font-family: Manrope;
-    font-size: clamp(32px, 4vw, 53px);
-    line-height: 1.12;
-    font-weight: 800;
-    color: white;
-    margin-top: 17px;
-    margin-bottom: 15px;
-    max-width: 780px;
-}
-
-.hero p {
-    font-size: 16px;
-    line-height: 1.8;
-    color: #e0ecff;
-    max-width: 730px;
-}
-
-.hero-pill {
-    display: inline-block;
-    padding: 9px 15px;
-    margin: 12px 5px 0 0;
-    border-radius: 30px;
-    background: rgba(255,255,255,.13);
-    border: 1px solid rgba(255,255,255,.25);
-    color: white;
-    font-size: 12px;
 }
 
 .section-label {
@@ -349,17 +296,101 @@ start_date = valid_rp["date"].min()
 end_date = valid_rp["date"].max()
 
 # ============================================================
-# 6. BAGIAN HERO
+# 6. BAGIAN HERO (GAMBAR WALL STREET / US)
 # ============================================================
 
-st.markdown("""
-<div class="hero">
-<div class="hero-label">DASHBOARD EKONOMI &nbsp; | &nbsp; AMERIKA SERIKAT</div>
-<h1>Pelacak Probabilitas<br>Resesi Amerika Serikat</h1>
-<p>Biar nggak nebak-nebak soal arah ekonomi, di sini kita lihat seberapa besar peluang resesi AS lewat data nyata—mulai dari pasar obligasi, kondisi kerja, pertumbuhan PDB, kredit, sampai sentimen berita.</p>
-<span class="hero-pill">📈 Data 2000 – Sekarang</span>
-<span class="hero-pill">📊 Berbasis Data</span>
-<span class="hero-pill">🌎 Ekonomi AS</span>
+def get_img_as_base64(path):
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode()
+
+hero_img_path = None
+for fname in ["hero_us.jpg", "hero_us.jpeg", "hero_us.png"]:
+    for candidate in [BASE_DIR / fname, Path.cwd() / fname]:
+        if candidate.exists():
+            hero_img_path = candidate
+            break
+    if hero_img_path:
+        break
+
+if hero_img_path:
+    img_b64 = get_img_as_base64(hero_img_path)
+    ext = hero_img_path.suffix.lower().replace(".", "")
+    mime = "jpeg" if ext in ["jpg", "jpeg"] else "png"
+    hero_bg_css = f"""
+    background-image:
+        linear-gradient(90deg, rgba(15, 23, 42, 0.90) 0%, rgba(15, 23, 42, 0.65) 55%, rgba(15, 23, 42, 0.25) 100%),
+        url("data:image/{mime};base64,{img_b64}");
+    background-size: cover;
+    background-position: center;
+    """
+else:
+    hero_bg_css = "background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 100%);"
+
+st.markdown(f"""
+<style>
+.hero-image {{
+    {hero_bg_css}
+    border-radius: 28px;
+    padding: 52px 48px;
+    color: white;
+    min-height: 340px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}}
+
+.hero-image .hero-label {{
+    color: #93c5fd;
+    letter-spacing: 3px;
+    font-size: 12px;
+    font-weight: 800;
+}}
+
+.hero-image h1 {{
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(32px, 4vw, 52px);
+    line-height: 1.12;
+    font-weight: 800;
+    color: #ffffff;
+    margin-top: 14px;
+    margin-bottom: 14px;
+    max-width: 720px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}}
+
+.hero-image p {{
+    font-size: 16px;
+    line-height: 1.75;
+    color: #e2e8f0;
+    max-width: 650px;
+}}
+
+.hero-image .hero-pill {{
+    display: inline-block;
+    padding: 8px 16px;
+    margin: 14px 6px 0 0;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(6px);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+}}
+</style>
+
+<div class="hero-image">
+    <div class="hero-label">DASHBOARD EKONOMI &nbsp; | &nbsp; AMERIKA SERIKAT</div>
+    <h1>Pelacak Probabilitas<br>Resesi Amerika Serikat</h1>
+    <p>Biar nggak nebak-nebak soal arah ekonomi, di sini kita lihat seberapa besar peluang resesi AS lewat data nyata—mulai dari pasar obligasi, kondisi kerja, pertumbuhan PDB, kredit, sampai sentimen berita.</p>
+    <div>
+        <span class="hero-pill">📈 Data 2000 – Sekarang</span>
+        <span class="hero-pill">📊 Berbasis Data</span>
+        <span class="hero-pill">🌎 Ekonomi AS</span>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
