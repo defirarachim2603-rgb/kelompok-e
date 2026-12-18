@@ -10,18 +10,18 @@ from pathlib import Path
 from PIL import Image
 
 # ============================================================
-# 1. PAGE CONFIGURATION
+# 1. KONFIGURASI HALAMAN
 # ============================================================
 
 st.set_page_config(
-    page_title="Profil Tim | US Recession Probability Tracker",
+    page_title="Profil Tim | Pelacak Resesi AS",
     page_icon="👥",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # ============================================================
-# 2. CUSTOM CSS - MODERN FINANCIAL DESIGN (MATCHING PAGE 1-3)
+# 2. CUSTOM CSS - DESAIN MODERN (SENADA DENGAN PAGE 1-3)
 # ============================================================
 
 st.markdown("""
@@ -64,7 +64,7 @@ html, body, [class*="css"] {
 }
 
 .hero:after {
-    content: "TEAM";
+    content: "TIM";
     position: absolute;
     right: 28px;
     bottom: -52px;
@@ -145,7 +145,6 @@ html, body, [class*="css"] {
 
 .info-card.purple { border-top-color: #7c3aed; }
 .info-card.cyan   { border-top-color: #0891b2; }
-.info-card.green  { border-top-color: #16a34a; }
 
 .info-card h3 {
     color: #172554;
@@ -171,6 +170,9 @@ html, body, [class*="css"] {
     text-align: center;
     height: 100%;
     border-bottom: 4px solid #2563eb;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .member-card.purple { border-bottom-color: #7c3aed; }
@@ -193,7 +195,7 @@ html, body, [class*="css"] {
 
 .member-name {
     font-family: Manrope;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 800;
     color: #172554;
     margin-bottom: 4px;
@@ -214,6 +216,25 @@ html, body, [class*="css"] {
     color: #64748b;
     font-size: 13px;
     line-height: 1.6;
+    margin-bottom: 16px;
+}
+
+.ig-btn {
+    display: inline-block;
+    text-decoration: none !important;
+    background: linear-gradient(120deg, #2563eb, #7c3aed);
+    color: #ffffff !important;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 16px;
+    border-radius: 999px;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.ig-btn:hover {
+    transform: translateY(-2px);
+    opacity: 0.94;
 }
 
 .why-box {
@@ -273,16 +294,16 @@ html, body, [class*="css"] {
 # ============================================================
 
 st.sidebar.markdown("""
-# 📊 ECONOMIC OUTLOOK
+# 📊 KONDISI EKONOMI
 
 ### Profil Kelompok E
 
-Kenali tim di balik **US Recession Probability Tracker (2000–Present)**, visi misi proyek, serta teknologi yang kami gunakan.
+Kenalan sama tim di balik **Pelacak Resesi AS**, tujuan pembuatan web ini, dan Instagram tiap anggota.
 
 ---
 """)
 
-st.sidebar.info("📧 Kontak Akademik:\nanung@trisakti.ac.id")
+st.sidebar.info("📧 Kontak:\nanung@trisakti.ac.id")
 
 # ============================================================
 # 4. HERO SECTION
@@ -290,12 +311,12 @@ st.sidebar.info("📧 Kontak Akademik:\nanung@trisakti.ac.id")
 
 st.markdown("""
 <div class="hero">
-<div class="hero-label">ABOUT US &nbsp; | &nbsp; PROYEK KELOMPOK E</div>
-<h1>Meet The Team Behind<br>US Recession Tracker</h1>
-<p>Kami adalah tim mahasiswa yang menggabungkan analisis ekonomi makro, pengolahan data, dan visualisasi interaktif untuk membantu masyarakat memahami risiko resesi Amerika Serikat dengan cara yang mudah, jelas, dan berbasis data.</p>
+<div class="hero-label">TENTANG KAMI &nbsp; | &nbsp; KELOMPOK E</div>
+<h1>Kenalan Sama Tim<br>Di Balik Website Ini</h1>
+<p>Kami bikin dashboard ini supaya orang-orang nggak bingung baca data ekonomi AS. Semua grafik dan angka kami susun biar gampang dipahami siapa saja.</p>
 <span class="hero-pill">👥 Kelompok E</span>
-<span class="hero-pill">🎓 Big Data & Makroekonomi</span>
-<span class="hero-pill">🚀 Built with Streamlit</span>
+<span class="hero-pill">🎓 Analisis Data & Ekonomi</span>
+<span class="hero-pill">🚀 Streamlit</span>
 </div>
 """, unsafe_allow_html=True)
 
@@ -323,31 +344,31 @@ photo_col, story_col = st.columns([1.05, 1.35], gap="large")
 
 with photo_col:
     st.markdown("""
-<div class="section-label">OUR TEAM</div>
-<div class="section-title">Kelompok E — Ahli Ekonomi</div>
+<div class="section-label">FOTO TIM</div>
+<div class="section-title">Kelompok E</div>
 """, unsafe_allow_html=True)
     photo_path = find_team_photo()
     if photo_path:
         st.markdown('<div class="photo-frame">', unsafe_allow_html=True)
         img = Image.open(photo_path)
-        st.image(img, caption="Tim Pengembang — Kelompok E (Ahli Ekonomi)", use_container_width=True)
+        st.image(img, caption="Tim Kelompok E", use_container_width=True)
         st.markdown('</div>', unsafe_allow_html=True)
     else:
-        st.warning("Foto **`AhliEkonomi.jpeg`** belum ditemukan di folder proyek. Pastikan file `AhliEkonomi.jpeg` berada di satu folder yang sama dengan `page4.py`.")
+        st.warning("Foto **`AhliEkonomi.jpeg`** belum ketemu. Taruh di folder yang sama sama `page4.py` ya.")
 
 with story_col:
     st.markdown("""
-<div class="section-label">OUR PURPOSE</div>
-<div class="section-title">Mengapa Kami Membuat Website Ini?</div>
+<div class="section-label">TUJUAN KAMI</div>
+<div class="section-title">Kenapa Website Ini Dibuat?</div>
 <div class="why-box">
-<h3>Menjadikan Data Makroekonomi Lebih Mudah Dipahami Semua Orang</h3>
-<p>Data ekonomi seperti <b>Yield Curve</b>, <b>Credit Spreads</b>, <b>GDP</b>, dan <b>Sentimen Berita</b> sering kali tersebar di berbagai situs dan dipenuhi istilah teknis yang sulit dipahami oleh pembaca umum.</p>
-<p>Kami membangun <b>US Recession Probability Tracker</b> agar siapa saja—baik mahasiswa, investor ritel, pelaku bisnis, maupun masyarakat umum—dapat <b>memantau sinyal risiko resesi AS dalam satu tempat</b> dengan visualisasi yang interaktif, transparan, dan langsung bisa dieksplorasi.</p>
-<p><b>Nilai Utama yang Kami Hadirkan:</b><br>
-✓ <b>Akses Mudah:</b> Tidak perlu mengolah CSV mentah sendiri.<br>
-✓ <b>Visual Jelas:</b> Grafik interaktif untuk membaca tren historis sejak tahun 2000.<br>
-✓ <b>Data Transparan:</b> Dilengkapi halaman eksplorasi data & statistik deskriptif.<br>
-✓ <b>Edukatif:</b> Membantu meningkatkan literasi ekonomi makro & manajemen risiko.</p>
+<h3>Biar Data Ekonomi Nggak Lagi Terasa Rumit</h3>
+<p>Selama ini, info soal peluang resesi, <b>yield curve</b>, <b>spread kredit</b>, <b>GDP</b>, sampai <b>sentimen berita</b> sering kepisah-pisah dan penuh istilah berat.</p>
+<p>Lewat website ini, kami mau memudahkan mahasiswa, investor pemula, pelaku usaha, atau siapa pun yang penasaran buat <b>cek kondisi ekonomi AS di satu tempat</b>—tinggal geser tahun, lihat grafik, dan baca datanya.</p>
+<p><b>Yang bikin lebih kepake:</b><br>
+✓ Nggak perlu buka banyak situs atau ngolah CSV manual.<br>
+✓ Grafik interaktif dari tahun 2000 sampai sekarang.<br>
+✓ Ada halaman data buat cek isi tabel dan download CSV.<br>
+✓ Bahasa yang lebih ringan buat bahan belajar atau diskusi.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -355,37 +376,37 @@ st.write("")
 st.write("")
 
 # ============================================================
-# 6. VISI, MISI & TARGET PENGGUNA
+# 6. VISI, MISI & MANFAAT
 # ============================================================
 
 st.markdown("""
-<div class="section-label">VISION & MISSION</div>
-<div class="section-title">Tujuan Strategis & Manfaat Platform</div>
-<div class="section-description">Komitmen kami dalam menyajikan informasi ekonomi yang akurat, rapi, dan mudah diakses.</div>
+<div class="section-label">ARAH PROYEK</div>
+<div class="section-title">Manfaat Buat Pembaca</div>
+<div class="section-description">Hal-hal sederhana yang kami usahakan lewat dashboard ini.</div>
 """, unsafe_allow_html=True)
 
 v1, v2, v3 = st.columns(3)
 with v1:
     st.markdown("""
 <div class="info-card">
-<h3>🎯 Visi Kami</h3>
-<p>Menjadi dashboard analitik edukatif yang membantu masyarakat membaca arah ekonomi global dan mengenali tanda-tanda perlambatan ekonomi AS lebih awal berbasis bukti data.</p>
+<h3>🎯 Visi</h3>
+<p>Membantu orang-orang lebih peka sama perubahan ekonomi global lewat visualisasi yang jujur dan gampang dicerna.</p>
 </div>
 """, unsafe_allow_html=True)
 
 with v2:
     st.markdown("""
 <div class="info-card purple">
-<h3>💡 Misi Kami</h3>
-<p>Menyatukan 6 dataset makroekonomi dan sentimen berita ke dalam antarmuka web yang ramah pengguna, modern, interaktif, dan mendukung pengambilan keputusan yang lebih terukur.</p>
+<h3>💡 Misi</h3>
+<p>Menyatukan 6 dataset ekonomi dan berita ke dalam tampilan yang rapi, interaktif, dan nggak bikin pusing.</p>
 </div>
 """, unsafe_allow_html=True)
 
 with v3:
     st.markdown("""
 <div class="info-card cyan">
-<h3>👥 Siapa yang Terbantu?</h3>
-<p><b>Mahasiswa</b> untuk referensi riset & tugas, <b>Investor</b> untuk memantau siklus risiko pasar, serta <b>Pelaku Usaha</b> untuk mengantisipasi dampak perlambatan ekonomi global.</p>
+<h3>👥 Cocok Buat Siapa?</h3>
+<p>Mahasiswa buat tugas/riset, pebisnis buat jaga-jaga rencana usaha, dan siapa saja yang mau ngerti arah ekonomi AS.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -393,60 +414,108 @@ st.write("")
 st.write("")
 
 # ============================================================
-# 7. STRUKTUR ANGGOTA KELOMPOK E
+# 7. ANGGOTA KELOMPOK E + LINK INSTAGRAM
 # ============================================================
 
 st.markdown("""
-<div class="section-label">TEAM MEMBERS</div>
-<div class="section-title">Anggota & Pembagian Peran Kelompok E</div>
-<div class="section-description">Susunan anggota, NIM, dan tanggung jawab utama dalam proyek US Recession Probability Tracker.</div>
+<div class="section-label">ANGGOTA TIM</div>
+<div class="section-title">Kelompok E & Instagram</div>
+<div class="section-description">Klik tombol Instagram di bawah tiap kartu buat langsung buka profilnya.</div>
 """, unsafe_allow_html=True)
 
 members = [
     (
-        "1",
-        "Jovita Divanya Srituka",
-        "NIM: 02100240501010",
-        "Project Lead & UI/UX",
-        "Merancang arsitektur halaman Home, tema visual dashboard, serta koordinasi keseluruhan proyek.",
+        "P",
+        "Putra",
+        "@ptrahabibie",
+        "https://www.instagram.com/ptrahabibie?dmpr=MXA0MTUxamhua25xZg==",
+        "Peran: Analisis data, penyusunan alur dashboard, dan pengujian tampilan.",
         ""
     ),
     (
-        "2",
-        "Defira Rachim",
-        "NIM: 021002401008",
-        "Data Engineering",
-        "Mengelola 6 dataset CSV, pembersihan data, pemeriksaan missing values, dan halaman Data Explorer.",
+        "D",
+        "Defira",
+        "@defirarachim",
+        "https://www.instagram.com/defirarachim?evlk=cmdpYzRqbWprc3A5&utm_source=qr",
+        "Peran: Pengelolaan repositori, integrasi halaman, dan koordinasi tim.",
         "purple"
     ),
     (
-        "3",
-        "Novi Kaila Febriana",
-        "NIM: 021002401002",
-        "Data Visualization",
-        "Membangun grafik interaktif Plotly, analisis Yield Curve, Credit Spreads, dan korelasi indikator.",
+        "J",
+        "Joy",
+        "@jovitadivanya",
+        "https://www.instagram.com/jovitadivanya?evlk=MTJiZGliajBtdHA1bA==",
+        "Peran: Desain antarmuka, visualisasi grafik, dan penyesuaian konten.",
         "cyan"
     ),
     (
-        "4",
-        "Putra Habibie Rudiny",
-        "NIM: 021002405007",
-        "Economic Analysis",
-        "Menyusun interpretasi makroekonomi, narasi profil tim, dan pengujian akhir aplikasi Streamlit.",
+        "N",
+        "Novi",
+        "@novikailaf_",
+        "https://www.instagram.com/novikailaf_?avpt=MTEzc3R1ZzR6dDV4cg==",
+        "Peran: Pengecekan dataset, ringkasan insight, dan penyiapan presentasi.",
         "green"
     ),
 ]
 
 m_cols = st.columns(4)
-for idx, (initial, name, nim, role, desc, accent) in enumerate(members):
+for idx, (initial, name, handle, ig_url, desc, accent) in enumerate(members):
     with m_cols[idx]:
         st.markdown(f"""
 <div class="member-card {accent}">
-<div class="member-avatar">{initial}</div>
-<div class="member-name">{name}</div>
-<div style="font-size:12px;color:#475569;font-weight:700;margin-bottom:8px;">{nim}</div>
-<div class="member-role">{role}</div>
-<div class="member-desc">{desc}</div>
+<div>
+    <div class="member-avatar">{initial}</div>
+    <div class="member-name">{name}</div>
+    <div class="member-role">{handle}</div>
+    <div class="member-desc">{desc}</div>
+</div>
+<div>
+    <a class="ig-btn" href="{ig_url}" target="_blank" rel="noopener noreferrer">📸 Buka Instagram</a>
+</div>
 </div>
 """, unsafe_allow_html=True)
 
+st.write("")
+st.write("")
+
+# ============================================================
+# 8. TEKNOLOGI YANG DIPAKAI
+# ============================================================
+
+st.markdown("""
+<div class="section-label">TOOLS</div>
+<div class="section-title">Teknologi yang Kami Pakai</div>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div>
+<span class="tech-pill">🐍 Python</span>
+<span class="tech-pill">⚡ Streamlit</span>
+<span class="tech-pill">🐼 Pandas</span>
+<span class="tech-pill">📊 Plotly</span>
+<span class="tech-pill">🖼️ Pillow</span>
+<span class="tech-pill">🐙 GitHub</span>
+</div>
+""", unsafe_allow_html=True)
+
+st.write("")
+
+# ============================================================
+# 9. PENUTUP & FOOTER
+# ============================================================
+
+st.markdown("""
+<div class="why-box" style="text-align:center;">
+<h3>Makasih Udah Mampir! 🙌</h3>
+<p>Semoga dashboard ini kebantu buat baca tren ekonomi AS. Kalau mau cek angka atau grafiknya lagi, tinggal klik menu di sidebar kiri.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="footer">
+<b>PELACAK PROBABILITAS RESESI AS</b><br>
+Profil Tim — Kelompok E<br><br>
+Analisis Data | 2000 – Sekarang<br>
+Dibuat dengan Python, Streamlit, Pandas & Plotly
+</div>
+""", unsafe_allow_html=True)
