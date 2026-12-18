@@ -344,6 +344,17 @@ st.sidebar.info(
     "• Putra: putrabzly@gmail.com"
 )
 
+st.sidebar.markdown("---")
+st.sidebar.markdown(
+    "**Sumber Data:**\n"
+    "[US Recession Probability Tracker (2000–Present) — Kaggle](https://www.kaggle.com/datasets/belbino/us-recession-probability-tracker-2000-present)"
+)
+st.sidebar.link_button(
+    "📂 Sumber Dataset (Kaggle)",
+    "https://www.kaggle.com/datasets/belbino/us-recession-probability-tracker-2000-present",
+    use_container_width=True,
+)
+
 # ============================================================
 # 5. HERO SECTION
 # ============================================================
@@ -569,9 +580,8 @@ st.markdown("""
 
 st.markdown("""
 <div class="footer">
-<b>PELACAK PROBABILITAS RESESI AS</b><br>
-Profil Tim — Kelompok E<br><br>
-Analisis Data | 2000 – Sekarang<br>
+<b>PELACAK PROBABILITAS RESESI AS — KELOMPOK E</b><br>
+Profil Tim &nbsp;|&nbsp; Analisis Data 2000 – Sekarang<br>
 Dibuat dengan Python, Streamlit, Pandas & Plotly
 </div>
 """, unsafe_allow_html=True)
