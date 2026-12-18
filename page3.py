@@ -22,7 +22,7 @@ st.set_page_config(
 )
 
 # ============================================================
-# 2. CUSTOM CSS - EXECUTIVE FINTECH BENTO DESIGN
+# 2. CUSTOM CSS - EXECUTIVE FINTECH BENTO DESIGN (SIDEBAR TERANG)
 # ============================================================
 
 st.markdown("""
@@ -45,12 +45,12 @@ html, body, [class*="css"] {
 }
 
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-    color: #f8fafc;
+    background: linear-gradient(180deg, #eaf2ff, #f5f0ff);
+    color: #172554;
 }
 
 [data-testid="stSidebar"] * {
-    color: #e2e8f0;
+    color: #172554;
 }
 
 [data-testid="stHeader"] {
@@ -306,15 +306,15 @@ if rp is None:
     st.stop()
 
 # ============================================================
-# 5. SIDEBAR MODERN
+# 5. SIDEBAR TERANG
 # ============================================================
 
 st.sidebar.markdown("""
-<h2 style="color:white; margin-bottom:0;">📊 PANEL GRAFIK</h2>
-<p style="font-size:13px; color:#94a3b8; margin-top:4px;">
+<h2 style="color:#0f172a; margin-bottom:0;">📊 PANEL GRAFIK</h2>
+<p style="font-size:13px; color:#475569; margin-top:4px;">
 Pelacak Peluang Resesi AS<br>Kelompok E
 </p>
-<hr style="border-color:#334155;">
+<hr style="border-color:#cbd5e1;">
 """, unsafe_allow_html=True)
 
 min_year = int(rp["date"].dt.year.min())
@@ -327,9 +327,9 @@ year_range = st.sidebar.slider(
 )
 
 st.sidebar.markdown("""
-<hr style="border-color:#334155;">
-<p style="font-size:12px; color:#cbd5e1; line-height:1.6;">
-<b>Tips Presentasi:</b><br>
+<hr style="border-color:#cbd5e1;">
+<p style="font-size:12px; color:#475569; line-height:1.6;">
+<b style="color:#0f172a;">Tips Presentasi:</b><br>
 Geser filter tahun di atas untuk fokus ke momen krisis tertentu, seperti krisis 2008 atau pandemi 2020.
 </p>
 """, unsafe_allow_html=True)
@@ -405,7 +405,7 @@ Dihitung dari posisi terakhir rentang tahun <b>{year_range[0]}–{year_range[1]}
 </div>
 """, unsafe_allow_html=True)
 
-# Tampilkan gambar ilustrasi sebagai banner tipis elegan di bawah hero jika file tersedia
+# Tampilkan gambar ilustrasi jika file tersedia
 if banner_path:
     st.write("")
     st.image(banner_path, use_container_width=True)
