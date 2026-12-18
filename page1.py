@@ -1,434 +1,711 @@
-#! /usr/bin/env python3
-# vim:fenc=utf-8
-#
-# Copyleft © 2026 Kelompok E <anung@trisakti.ac.id>
-# 2026-12-17 14:15
-# Distributed under terms of the MIT license.
-
 import streamlit as st
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
-import os
+import plotly.express as px
+from pathlib import Path
+from io import BytesIO
 
-# 1. Konfigurasi Halaman
+# ============================================================
+# 1. KONFIGURASI HALAMAN
+# ============================================================
+
 st.set_page_config(
-    page_title="US Recession Probability Tracker (2000–Present)",
+    page_title="Cek Peluang Resesi AS",
     page_icon="📉",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# 2. Custom CSS: Modern, Colorful & High Contrast (Anti-Teks Tenggelam!)
+# ============================================================
+# 2. CUSTOM CSS - DESAIN KEUANGAN MODERN
+# ============================================================
+
 st.markdown("""
 <style>
-    /* Hero Banner Gradasi Modern */
-    .hero-box {
-        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #3b82f6 100%);
-        padding: 2.5rem 2.2rem;
-        border-radius: 18px;
-        color: white !important;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 25px rgba(30, 58, 138, 0.25);
-        border: 1px solid rgba(255,255,255,0.12);
-    }
-    .hero-badge {
-        display: inline-block;
-        background: rgba(56, 189, 248, 0.2);
-        border: 1px solid #38bdf8;
-        color: #e0f2fe;
-        padding: 4px 14px;
-        border-radius: 50px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        margin-bottom: 12px;
-    }
-    .hero-title {
-        font-size: 2.5rem;
-        font-weight: 800;
-        margin: 0;
-        line-height: 1.2;
-        color: #ffffff !important;
-    }
-    .hero-sub {
-        font-size: 1.05rem;
-        color: #dbeafe !important;
-        margin-top: 10px;
-        max-width: 780px;
-        line-height: 1.5;
-    }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;600;700;800&display=swap');
 
-    /* Custom KPI Card dengan Aksen Warna Cerah */
-    .kpi-card {
-        border-radius: 16px;
-        padding: 1.25rem 1.4rem;
-        color: white !important;
-        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        margin-bottom: 1rem;
-    }
-    .kpi-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.14);
-    }
-    .kpi-red    { background: linear-gradient(135deg, #e11d48, #fb7185); }
-    .kpi-blue   { background: linear-gradient(135deg, #0284c7, #38bdf8); }
-    .kpi-purple { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
-    .kpi-green  { background: linear-gradient(135deg, #059669, #34d399); }
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
 
-    .kpi-label {
-        font-size: 0.85rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        opacity: 0.92;
-        color: #ffffff !important;
-    }
-    .kpi-value {
-        font-size: 2.1rem;
-        font-weight: 800;
-        margin: 6px 0 4px 0;
-        color: #ffffff !important;
-    }
-    .kpi-delta {
-        font-size: 0.85rem;
-        font-weight: 600;
-        background: rgba(255, 255, 255, 0.22);
-        display: inline-block;
-        padding: 3px 10px;
-        border-radius: 20px;
-        color: #ffffff !important;
-    }
+.stApp {
+    background: linear-gradient(135deg, #f4f8ff, #f9f7ff, #ffffff);
+    color: #172554;
+}
 
-    /* Highlight Card Cerah dengan Border Kiri Berwarna */
-    .hl-card {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 1.3rem 1.4rem;
-        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.06);
-        border: 1px solid #e2e8f0;
-        border-left: 6px solid #3b82f6;
-        height: 100%;
-    }
-    .hl-card.rose   { border-left-color: #f43f5e; }
-    .hl-card.amber  { border-left-color: #f59e0b; }
-    .hl-card.emerald{ border-left-color: #10b981; }
-    .hl-card h4 {
-        color: #0f172a !important;
-        font-weight: 700;
-        margin: 0 0 8px 0;
-        font-size: 1.08rem;
-    }
-    .hl-card p {
-        color: #475569 !important;
-        font-size: 0.92rem;
-        line-height: 1.55;
-        margin: 0;
-    }
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1450px;
+}
 
-    /* Why Read Us Cards */
-    .why-card {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 1.2rem 1.3rem;
-        margin-bottom: 0.8rem;
-        height: 100%;
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .why-card:hover {
-        transform: translateY(-3px);
-        border-color: #3b82f6;
-    }
-    .why-icon {
-        font-size: 1.6rem;
-        margin-bottom: 6px;
-    }
-    .why-title {
-        color: #0f172a !important;
-        font-weight: 700;
-        font-size: 1.02rem;
-        margin-bottom: 6px;
-    }
-    .why-text {
-        color: #475569 !important;
-        font-size: 0.9rem;
-        line-height: 1.5;
-        margin: 0;
-    }
-    .why-banner {
-        background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
-        color: #f8fafc !important;
-        padding: 1rem 1.4rem;
-        border-radius: 12px;
-        font-size: 0.95rem;
-        margin-top: 0.5rem;
-        margin-bottom: 1.2rem;
-        border-left: 5px solid #38bdf8;
-    }
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #eaf2ff, #f5f0ff);
+}
 
-    /* Callout Insight Box */
-    .insight-box {
-        background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
-        border: 1px solid #c7d2fe;
-        border-left: 5px solid #4f46e5;
-        padding: 1.1rem 1.4rem;
-        border-radius: 12px;
-        color: #1e293b !important;
-        margin: 1rem 0 1.5rem 0;
-    }
-    .section-title {
-        font-size: 1.35rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 1.2rem 0 0.8rem 0;
-        padding-bottom: 6px;
-        border-bottom: 2px solid #e2e8f0;
-    }
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.hero {
+    background:
+    radial-gradient(circle at 85% 20%, rgba(139,92,246,.5), transparent 32%),
+    linear-gradient(120deg, #102c70 0%, #2563eb 55%, #7161d9 100%);
+    border-radius: 28px;
+    padding: 48px 45px;
+    color: white;
+    min-height: 330px;
+    box-shadow: 0 18px 45px rgba(37,99,235,.20);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero:after {
+    content: "US";
+    position: absolute;
+    right: 30px;
+    bottom: -65px;
+    font-family: Manrope;
+    font-weight: 800;
+    font-size: 220px;
+    color: rgba(255,255,255,.07);
+}
+
+.hero-label {
+    color: #bfdbfe;
+    letter-spacing: 3px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.hero h1 {
+    font-family: Manrope;
+    font-size: clamp(32px, 4vw, 53px);
+    line-height: 1.12;
+    font-weight: 800;
+    color: white;
+    margin-top: 17px;
+    margin-bottom: 15px;
+    max-width: 780px;
+}
+
+.hero p {
+    font-size: 16px;
+    line-height: 1.8;
+    color: #e0ecff;
+    max-width: 730px;
+}
+
+.hero-pill {
+    display: inline-block;
+    padding: 9px 15px;
+    margin: 12px 5px 0 0;
+    border-radius: 30px;
+    background: rgba(255,255,255,.13);
+    border: 1px solid rgba(255,255,255,.25);
+    color: white;
+    font-size: 12px;
+}
+
+.section-label {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+}
+
+.section-title {
+    color: #172554;
+    font-family: Manrope;
+    font-size: 27px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.section-description {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+.kpi-card {
+    background: white;
+    padding: 22px;
+    border-radius: 20px;
+    border: 1px solid #e5edfa;
+    box-shadow: 0 8px 25px rgba(30,64,175,.06);
+    min-height: 140px;
+}
+
+.kpi-label {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.kpi-value {
+    font-family: Manrope;
+    font-size: 29px;
+    font-weight: 800;
+    color: #172554;
+    margin-top: 10px;
+}
+
+.kpi-note {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.info-card {
+    background: white;
+    border-radius: 20px;
+    padding: 23px;
+    border: 1px solid #e5edfa;
+    box-shadow: 0 8px 25px rgba(30,64,175,.05);
+    min-height: 190px;
+}
+
+.info-card h3 {
+    color: #172554;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.info-card p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.info-icon {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.why-box {
+    background: linear-gradient(110deg, #e8f2ff, #f0eaff);
+    border: 1px solid #dce8ff;
+    padding: 26px;
+    border-radius: 22px;
+}
+
+.why-box h3 {
+    color: #172554;
+}
+
+.why-box p {
+    color: #475569;
+    line-height: 1.9;
+}
+
+.footer {
+    text-align: center;
+    padding: 30px;
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+div[data-testid="stMetric"] {
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    border: 1px solid #e5edfa;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# 3. Fungsi Load Data Otomatis
+# ============================================================
+# 3. SIDEBAR
+# ============================================================
+
+st.sidebar.markdown("""
+# 📊 KONDISI EKONOMI
+
+### Pelacak Resesi AS
+
+Dashboard simpel untuk mantau peluang resesi dan kondisi ekonomi Amerika Serikat.
+
+---
+""")
+
+st.sidebar.markdown("### 📁 DATA")
+
+st.sidebar.caption(
+    "Pastikan 6 file CSV-nya ada di folder yang sama, "
+    "atau bisa juga upload langsung di sini."
+)
+
+uploaded_files = st.sidebar.file_uploader(
+    "Upload file CSV",
+    type=["csv"],
+    accept_multiple_files=True
+)
+
+# ============================================================
+# 4. LOAD DATA
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+
+FILE_NAMES = [
+    "recession_probability.csv",
+    "yield_curve.csv",
+    "macro_indicators.csv",
+    "gdp_growth.csv",
+    "credit_spreads.csv",
+    "macro_news_sentiment.csv"
+]
+
+uploaded_dict = {f.name: f for f in uploaded_files} if uploaded_files else {}
+
 @st.cache_data
-def load_csv(filename):
-    if os.path.exists(filename):
-        df = pd.read_csv(filename)
-        date_cols = [c for c in df.columns if any(k in c.lower() for k in ['date', 'time', 'period'])]
-        if date_cols:
-            df[date_cols[0]] = pd.to_datetime(df[date_cols[0]], errors='coerce')
-            df = df.sort_values(date_cols[0]).reset_index(drop=True)
-            return df, date_cols[0]
-        return df, None
-    return None, None
+def read_csv_bytes(file_bytes):
+    return pd.read_csv(BytesIO(file_bytes))
 
-def get_latest_numeric(df):
-    if df is None or df.empty:
-        return None, None, None
-    num_cols = df.select_dtypes(include='number').columns.tolist()
-    if not num_cols:
-        return None, None, None
-    col = num_cols[0]
-    s = df[col].dropna()
-    latest = s.iloc[-1]
-    prev = s.iloc[-2] if len(s) > 1 else latest
-    return col, latest, latest - prev
+def load_dataset(filename):
+    if filename in uploaded_dict:
+        return read_csv_bytes(uploaded_dict[filename].getvalue())
 
-df_rec, date_rec = load_csv("recession_probability.csv")
-df_yield, date_yield = load_csv("yield_curve.csv")
-df_credit, date_credit = load_csv("credit_spreads.csv")
-df_gdp, date_gdp = load_csv("gdp_growth.csv")
-df_macro, date_macro = load_csv("macro_indicators.csv")
-df_sent, date_sent = load_csv("macro_news_sentiment.csv")
+    possible_paths = [
+        BASE_DIR / filename,
+        BASE_DIR / "data" / filename,
+        Path.cwd() / filename,
+        Path.cwd() / "data" / filename
+    ]
 
-# 4. HERO SECTION
+    for path in possible_paths:
+        if path.exists():
+            return pd.read_csv(path)
+
+    return None
+
+datasets = {filename: load_dataset(filename) for filename in FILE_NAMES}
+
+rp = datasets["recession_probability.csv"]
+
+if rp is None:
+    st.error(
+        "File recession_probability.csv belum ketemu nih. "
+        "Coba upload lewat sidebar atau taruh di folder yang sama sama file aplikasinya."
+    )
+    st.stop()
+
+# ============================================================
+# 5. PERSIAPAN DATA
+# ============================================================
+
+def prepare_data(df):
+    if df is None:
+        return None
+    df = df.copy()
+    if "date" in df.columns:
+        df["date"] = pd.to_datetime(df["date"], errors="coerce")
+        df = df.dropna(subset=["date"])
+        df = df.sort_values("date")
+    return df
+
+rp = prepare_data(rp)
+yc = prepare_data(datasets["yield_curve.csv"])
+macro = prepare_data(datasets["macro_indicators.csv"])
+gdp = prepare_data(datasets["gdp_growth.csv"])
+credit = prepare_data(datasets["credit_spreads.csv"])
+news = prepare_data(datasets["macro_news_sentiment.csv"])
+
+if "recession_probability" not in rp.columns:
+    st.error("Kolom recession_probability nggak ada di dataset.")
+    st.stop()
+
+rp["recession_probability"] = pd.to_numeric(
+    rp["recession_probability"], errors="coerce"
+)
+
+valid_rp = rp.dropna(subset=["recession_probability"])
+
+if valid_rp.empty:
+    st.error("Belum ada data probabilitas resesi yang bisa dibaca.")
+    st.stop()
+
+latest = valid_rp.iloc[-1]
+latest_date = latest["date"]
+probability = float(latest["recession_probability"])
+raw_risk_tier = str(latest.get("risk_tier", "Not Available")).title()
+
+risk_tier_map = {
+    "Low": "Rendah",
+    "Moderate": "Sedang",
+    "Elevated": "Waspada",
+    "High": "Tinggi"
+}
+risk_tier = risk_tier_map.get(raw_risk_tier, raw_risk_tier)
+
+historical_min = valid_rp["recession_probability"].min()
+historical_max = valid_rp["recession_probability"].max()
+total_observations = len(valid_rp)
+start_date = valid_rp["date"].min()
+end_date = valid_rp["date"].max()
+
+# ============================================================
+# 6. BAGIAN HERO
+# ============================================================
+
 st.markdown("""
-<div class="hero-box">
-    <div class="hero-badge">🚀 PROYEK KELOMPOK E • BIG DATA & ANALITIK MAKROEKONOMI</div>
-    <div class="hero-title">US Recession Probability Tracker<br>(2000–Present)</div>
-    <div class="hero-sub">
-        Dashboard interaktif untuk memantau sinyal risiko resesi Amerika Serikat secara komprehensif melalui kombinasi indikator pasar obligasi, credit spreads, pertumbuhan ekonomi (GDP), dan analisis sentimen berita makro.
-    </div>
+<div class="hero">
+<div class="hero-label">DASHBOARD EKONOMI &nbsp; | &nbsp; AMERIKA SERIKAT</div>
+<h1>Pelacak Probabilitas<br>Resesi Amerika Serikat</h1>
+<p>Biar nggak nebak-nebak soal arah ekonomi, di sini kita lihat seberapa besar peluang resesi AS lewat data nyata—mulai dari pasar obligasi, kondisi kerja, pertumbuhan PDB, kredit, sampai sentimen berita.</p>
+<span class="hero-pill">📈 Data 2000 – Sekarang</span>
+<span class="hero-pill">📊 Berbasis Data</span>
+<span class="hero-pill">🌎 Ekonomi AS</span>
 </div>
 """, unsafe_allow_html=True)
 
-# Opsional: tampilkan gambar hero jika ada di folder
-if os.path.exists("hero_banner.jpg"):
-    st.image("hero_banner.jpg", use_container_width=True)
+st.write("")
+st.write("")
 
-# 5. SNAPSHOT INDIKATOR TERKINI (KARTU BERWARNA & KONTRAS TINGGI)
-st.markdown('<div class="section-title">📊 Snapshot Indikator Utama Terkini</div>', unsafe_allow_html=True)
+# ============================================================
+# 7. RINGKASAN EKONOMI TERKINI
+# ============================================================
 
-_, v_rec, d_rec = get_latest_numeric(df_rec)
-_, v_y, d_y = get_latest_numeric(df_yield)
-_, v_cr, d_cr = get_latest_numeric(df_credit)
-_, v_gdp, d_gdp = get_latest_numeric(df_gdp)
+st.markdown("""
+<div class="section-label">KONDISI TERBARU</div>
+<div class="section-title">Gambaran Singkat Saat Ini</div>
+<div class="section-description">Cek cepat angka peluang resesi terbaru dan rentang risikonya selama ini.</div>
+""", unsafe_allow_html=True)
+
+def create_kpi(label, value, note, color="#172554"):
+    st.markdown(f"""
+<div class="kpi-card">
+<div class="kpi-label">{label}</div>
+<div class="kpi-value" style="color:{color}">{value}</div>
+<div class="kpi-note">{note}</div>
+</div>
+""", unsafe_allow_html=True)
+
+risk_colors = {
+    "Low": "#16a34a",
+    "Moderate": "#d97706",
+    "Elevated": "#ea580c",
+    "High": "#dc2626"
+}
+
+risk_color = risk_colors.get(raw_risk_tier, "#64748b")
 
 c1, c2, c3, c4 = st.columns(4)
 
 with c1:
-    val = f"{v_rec:.2f}" if v_rec is not None else "N/A"
-    dlt = f"{'▲' if (d_rec or 0) >= 0 else '▼'} {d_rec:+.2f} vs prev" if d_rec is not None else "No data"
-    st.markdown(f"""
-    <div class="kpi-card kpi-red">
-        <div class="kpi-label">📉 Recession Probability</div>
-        <div class="kpi-value">{val}</div>
-        <div class="kpi-delta">{dlt}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    create_kpi(
+        "PELUANG RESESI",
+        f"{probability:.2f}%",
+        "Angka terbaru dari model",
+        "#2563eb"
+    )
 
 with c2:
-    val = f"{v_y:.2f}%" if v_y is not None else "N/A"
-    dlt = f"{'▲' if (d_y or 0) >= 0 else '▼'} {d_y:+.2f}% vs prev" if d_y is not None else "No data"
-    st.markdown(f"""
-    <div class="kpi-card kpi-blue">
-        <div class="kpi-label">📐 Yield Curve Spread</div>
-        <div class="kpi-value">{val}</div>
-        <div class="kpi-delta">{dlt}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    create_kpi(
+        "LEVEL RISIKO",
+        risk_tier,
+        "Sesuai kategori di dataset",
+        risk_color
+    )
 
 with c3:
-    val = f"{v_cr:.2f}%" if v_cr is not None else "N/A"
-    dlt = f"{'▲' if (d_cr or 0) >= 0 else '▼'} {d_cr:+.2f}% vs prev" if d_cr is not None else "No data"
-    st.markdown(f"""
-    <div class="kpi-card kpi-purple">
-        <div class="kpi-label">💳 Credit Spread</div>
-        <div class="kpi-value">{val}</div>
-        <div class="kpi-delta">{dlt}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    create_kpi(
+        "REKOR TERENDAH – TERTINGGI",
+        f"{historical_min:.1f}% – {historical_max:.1f}%",
+        "Rentang sejarahnya",
+        "#7c3aed"
+    )
 
 with c4:
-    val = f"{v_gdp:.2f}%" if v_gdp is not None else "N/A"
-    dlt = f"{'▲' if (d_gdp or 0) >= 0 else '▼'} {d_gdp:+.2f}% vs prev" if d_gdp is not None else "No data"
-    st.markdown(f"""
-    <div class="kpi-card kpi-green">
-        <div class="kpi-label">📈 GDP Growth</div>
-        <div class="kpi-value">{val}</div>
-        <div class="kpi-delta">{dlt}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    create_kpi(
+        "JUMLAH DATA",
+        f"{total_observations:,}",
+        f"{start_date:%b %Y} – {end_date:%b %Y}",
+        "#0891b2"
+    )
 
-# Kotak Insight Singkat Berwarna
-status_resesi = "🔴 Tinggi / Waspada" if (v_rec is not None and v_rec >= 0.4) else "🟢 Relatif Rendah / Terkendali"
-st.markdown(f"""
-<div class="insight-box">
-    <b>💡 Quick Market Pulse:</b> Berdasarkan pembacaan data terbaru, tingkat probabilitas resesi berada pada status <b>{status_resesi}</b>.
-    Gunakan halaman-halaman analisis di sidebar untuk melihat korelasi mendalam antara <i>Yield Curve</i>, <i>Credit Spreads</i>, dan sentimen berita makro.
-</div>
-""", unsafe_allow_html=True)
+st.caption(
+    f"Data terakhir: {latest_date:%d %B %Y}. Semua angka ditarik langsung dari dataset."
+)
 
-# 6. HIGHLIGHT & FITUR UTAMA WEBSITE
-st.markdown('<div class="section-title">✨ Highlight & Fitur Utama Website</div>', unsafe_allow_html=True)
+# ============================================================
+# 8. GRAFIK PROBABILITAS RESESI
+# ============================================================
 
-h1, h2, h3 = st.columns(3)
-with h1:
-    st.markdown("""
-    <div class="hl-card rose">
-        <h4>📉 Multi-Indicator Recession Tracking</h4>
-        <p>Menggabungkan probabilitas resesi historis sejak tahun 2000 dengan pergerakan <b>Yield Curve</b> dan <b>Credit Spreads</b> sebagai sinyal peringatan dini (<i>leading indicators</i>).</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with h2:
-    st.markdown("""
-    <div class="hl-card emerald">
-        <h4>🌐 Real Economy & Macro Context</h4>
-        <p>Menyajikan keterkaitan langsung antara tekanan pasar keuangan dengan ekonomi riil melalui data <b>GDP Growth</b> dan indikator makroekonomi utama AS.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with h3:
-    st.markdown("""
-    <div class="hl-card amber">
-        <h4>📰 Macro News Sentiment Analysis</h4>
-        <p>Melengkapi angka statistik dengan analisis <b>sentimen berita makroekonomi</b> untuk membaca perubahan narasi dan ekspektasi risiko pasar.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-# 7. MENGAPA PENTING MEMBACA WEBSITE KAMI
-st.markdown('<div class="section-title">🎯 Mengapa Penting Membaca & Memantau Website Kami?</div>', unsafe_allow_html=True)
-
-w1, w2 = st.columns(2)
-with w1:
-    st.markdown("""
-    <div class="why-card">
-        <div class="why-icon">⏰</div>
-        <div class="why-title">Sinyal Peringatan Dini (Early Warning System)</div>
-        <p class="why-text">Resesi tidak terjadi dalam semalam. Dengan memantau <b>Yield Curve</b> dan <b>Credit Spreads</b> sejak tahun 2000, Anda bisa mengenali tanda-tanda perlambatan ekonomi lebih cepat sebelum dampaknya terasa penuh.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with w2:
-    st.markdown("""
-    <div class="why-card">
-        <div class="why-icon">💼</div>
-        <div class="why-title">Mendukung Keputusan Investasi & Bisnis</div>
-        <p class="why-text">Memahami siklus ekonomi AS membantu investor, pelaku usaha, dan mahasiswa ekonomi mengatur strategi risiko portofolio maupun perencanaan keuangan secara lebih terukur.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-w3, w4 = st.columns(2)
-with w3:
-    st.markdown("""
-    <div class="why-card">
-        <div class="why-icon">📊</div>
-        <div class="why-title">Data Riil + Sentimen Berita dalam Satu Tempat</div>
-        <p class="why-text">Tidak perlu membuka banyak situs terpisah. Kami menyatukan angka makroekonomi kuantitatif (<b>GDP, Spread, Probabilitas</b>) dengan <b>sentimen berita</b> agar sudut pandang Anda lebih utuh.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with w4:
-    st.markdown("""
-    <div class="why-card">
-        <div class="why-icon">🌍</div>
-        <div class="why-title">Dampak Global ke Ekonomi Indonesia</div>
-        <p class="why-text">Sebagai ekonomi terbesar dunia, gejolak ekonomi AS ikut memengaruhi nilai tukar, suku bunga, dan arus modal global—termasuk ke pasar keuangan Indonesia.</p>
-    </div>
-    """, unsafe_allow_html=True)
+st.write("")
+st.write("")
 
 st.markdown("""
-<div class="why-banner">
-    <b>💡 Cocok untuk siapa?</b> Mahasiswa ekonomi &amp; keuangan, investor ritel, analis data pemula, maupun siapa saja yang ingin memahami kesehatan ekonomi AS tanpa istilah yang rumit.
+<div class="section-label">TREN HISTORIS</div>
+<div class="section-title">Naik-Turunnya Peluang Resesi AS</div>
+<div class="section-description">Lihat perjalanan risiko resesi dari tahun 2000 sampai data terbaru.</div>
+""", unsafe_allow_html=True)
+
+chart = go.Figure()
+
+chart.add_hrect(y0=0, y1=30, fillcolor="#dcfce7", opacity=0.55, line_width=0)
+chart.add_hrect(y0=30, y1=50, fillcolor="#fef3c7", opacity=0.45, line_width=0)
+chart.add_hrect(y0=50, y1=70, fillcolor="#ffedd5", opacity=0.45, line_width=0)
+chart.add_hrect(y0=70, y1=100, fillcolor="#fee2e2", opacity=0.5, line_width=0)
+
+chart.add_trace(
+    go.Scatter(
+        x=valid_rp["date"],
+        y=valid_rp["recession_probability"],
+        mode="lines",
+        name="Peluang Resesi",
+        line=dict(color="#2563eb", width=3),
+        fill="tozeroy",
+        fillcolor="rgba(37,99,235,0.09)",
+        hovertemplate="<b>%{x|%B %Y}</b><br>Peluang: %{y:.2f}%<extra></extra>"
+    )
+)
+
+chart.add_trace(
+    go.Scatter(
+        x=[latest_date],
+        y=[probability],
+        mode="markers",
+        name="Posisi Terbaru",
+        marker=dict(color="#f97316", size=13, line=dict(color="white", width=2))
+    )
+)
+
+chart.update_layout(
+    height=430,
+    paper_bgcolor="white",
+    plot_bgcolor="white",
+    font=dict(family="DM Sans", color="#475569"),
+    margin=dict(l=20, r=20, t=35, b=20),
+    xaxis=dict(title="Tahun", showgrid=False),
+    yaxis=dict(title="Peluang Resesi (%)", range=[0, 100], gridcolor="#e9eff8"),
+    legend=dict(orientation="h", y=1.12),
+    hovermode="x unified"
+)
+
+st.plotly_chart(chart, use_container_width=True, config={"displayModeBar": False})
+
+st.caption(
+    "Info: Warna latar hijau-kuning-oranye-merah cuma buat bantu lihat level risiko secara visual aja, "
+    "bukan patokan resmi resesi."
+)
+
+# ============================================================
+# 9. APA SAJA YANG KITA CEK?
+# ============================================================
+
+st.write("")
+st.write("")
+
+st.markdown("""
+<div class="section-label">YANG KITA PANTAU</div>
+<div class="section-title">6 Hal Utama yang Dilihat</div>
+<div class="section-description">Resesi nggak bisa dinilai dari satu angka doang. Makanya kita gabungin 6 sisi ekonomi ini.</div>
+""", unsafe_allow_html=True)
+
+features = [
+    ("📉", "Yield Curve", "Melihat selisih bunga obligasi AS jangka panjang dan pendek. Kalau terbalik (inversi), biasanya jadi tanda peringatan dini."),
+    ("👥", "Pasar Kerja", "Cek angka pengangguran, klaim bantuan pengangguran, sampai indikator Sahm Rule buat lihat kesehatan lapangan kerja."),
+    ("🏭", "Indikator Makro", "Mantau inflasi, belanja masyarakat, sentimen konsumen, produksi industri, dan peredaran uang (M2)."),
+    ("📊", "Pertumbuhan PDB (GDP)", "Lihat ekonomi AS lagi tumbuh atau justru melambat/kontraksi setiap kuartalnya."),
+    ("💳", "Spread Kredit", "Cek selisih bunga obligasi perusahaan buat tahu apakah pasar kredit lagi santai atau lagi tegang."),
+    ("📰", "Sentimen Berita", "Melihat nada berita ekonomi terbaru—apakah lebih banyak berita soal kekhawatiran resesi atau sinyal pemulihan.")
+]
+
+cols = st.columns(3)
+
+for i, (icon, title, description) in enumerate(features):
+    with cols[i % 3]:
+        st.markdown(f"""
+<div class="info-card">
+<div class="info-icon">{icon}</div>
+<h3>{title}</h3>
+<p>{description}</p>
+</div>
+""", unsafe_allow_html=True)
+    if i % 3 == 2:
+        st.write("")
+
+# ============================================================
+# 10. ANGKA DI BALIK PELUANG
+# ============================================================
+
+st.write("")
+st.write("")
+
+st.markdown("""
+<div class="section-label">ANGKA KUNCI</div>
+<div class="section-title">Indikator di Balik Angka Tadi</div>
+<div class="section-description">Beberapa data penting dari posisi terbaru di dataset kita.</div>
+""", unsafe_allow_html=True)
+
+def metric_from_latest(column, label, suffix="", decimals=2):
+    value = latest.get(column)
+    if pd.isna(value):
+        st.metric(label, "N/A")
+    else:
+        st.metric(label, f"{float(value):,.{decimals}f}{suffix}")
+
+m1, m2, m3 = st.columns(3)
+with m1:
+    metric_from_latest("t10y2y", "Selisih Obligasi 10Y – 2Y", " pp")
+with m2:
+    metric_from_latest("t10y3m", "Selisih Obligasi 10Y – 3M", " pp")
+with m3:
+    metric_from_latest("gdp_growth_qoq_ann", "Pertumbuhan GDP", "%")
+
+m4, m5, m6 = st.columns(3)
+with m4:
+    metric_from_latest("unemployment_rate", "Tingkat Pengangguran", "%")
+with m5:
+    metric_from_latest("cpi_yoy_pct", "Inflasi CPI (Tahunan)", "%")
+with m6:
+    metric_from_latest("consumer_sentiment", "Sentimen Konsumen", "", 1)
+
+# ============================================================
+# 11. KENAPA INI PENTING?
+# ============================================================
+
+st.write("")
+st.write("")
+
+st.markdown("""
+<div class="section-label">KENAPA PENTING?</div>
+<div class="section-title">Kenapa Perlu Lihat Dashboard Ini?</div>
+""", unsafe_allow_html=True)
+
+left, right = st.columns([1.3, 1])
+
+with left:
+    st.markdown("""
+<div class="why-box">
+<h3>Biar Nggak Kaget Pas Ekonomi Berubah.</h3>
+<p>Resesi itu jarang datang tiba-tiba tanpa kode. Biasanya kelihatan duluan dari pergerakan pasar keuangan, angka pengangguran, inflasi, sampai daya beli masyarakat.</p>
+<p>Di sini, semua indikator itu kita kumpulin jadi satu tempat yang rapi, jadi kita bisa lihat trennya dari tahun 2000 sampai sekarang tanpa ribet buka banyak file.</p>
+<p><b>Apa aja enaknya pakai website ini?</b></p>
+<p>✓ Bisa bandingin sejarah ekonomi dari tahun 2000.<br>
+✓ Semua indikator penting kumpul di satu layar.<br>
+✓ Grafiknya interaktif, tinggal arahin kursor aja.<br>
+✓ Lebih gampang nangkep sinyal awal perlambatan ekonomi.<br>
+✓ Cocok banget buat bahan belajar, tugas, atau diskusi.</p>
 </div>
 """, unsafe_allow_html=True)
 
-# 8. GRAFIK INTERAKTIF UTAMA
-st.markdown('<div class="section-title">📈 Visualisasi Tren Historis (2000–Present)</div>', unsafe_allow_html=True)
+with right:
+    st.markdown("""
+<div class="info-card" style="min-height:100%;">
+<div class="info-icon">🌎</div>
+<h3>Kenapa Harus AS?</h3>
+<p>Ekonomi Amerika Serikat punya pengaruh gede banget ke keuangan dunia.</p>
+<p>Kalau ekonomi AS lagi lesu, efeknya biasanya ikut terasa ke perdagangan global, pasar saham, arus investasi, sampai kepercayaan pasar di banyak negara.</p>
+<p>Makanya, mantau risiko resesi AS itu berguna banget—nggak cuma buat ekonom, tapi juga buat mahasiswa, pebisnis, dan investor.</p>
+</div>
+""", unsafe_allow_html=True)
 
-g1, g2 = st.columns(2)
+# ============================================================
+# 12. RINGKASAN SENTIMEN BERITA
+# ============================================================
 
-with g1:
-    if df_rec is not None and date_rec is not None:
-        y_col = df_rec.select_dtypes(include='number').columns[0]
-        fig_rec = px.area(
-            df_rec, x=date_rec, y=y_col,
-            title="<b>Historis Probabilitas Resesi AS</b>",
-            template="plotly_white",
-            color_discrete_sequence=["#e11d48"]
-        )
-        fig_rec.update_layout(height=370, margin=dict(l=15, r=15, t=50, b=15), hovermode="x unified")
-        st.plotly_chart(fig_rec, use_container_width=True)
+if news is not None and "sentiment_cat" in news.columns:
+    st.write("")
+    st.write("")
+
+    st.markdown("""
+<div class="section-label">BERITA EKONOMI</div>
+<div class="section-title">Suasana Berita Ekonomi Terbaru</div>
+<div class="section-description">Perbandingan nada berita (positif, netral, negatif) yang ada di dataset kita.</div>
+""", unsafe_allow_html=True)
+
+    sentiment_counts = (
+        news["sentiment_cat"]
+        .fillna("Unknown")
+        .astype(str)
+        .str.title()
+        .value_counts()
+        .reset_index()
+    )
+    sentiment_counts.columns = ["Sentimen", "Artikel"]
+
+    fig_sentiment = px.pie(
+        sentiment_counts,
+        names="Sentimen",
+        values="Artikel",
+        hole=0.60,
+        color_discrete_sequence=["#2563eb", "#8b5cf6", "#06b6d4", "#f59e0b", "#94a3b8"]
+    )
+    fig_sentiment.update_layout(
+        height=330,
+        paper_bgcolor="white",
+        font=dict(family="DM Sans"),
+        legend_title_text="Sentimen Berita"
+    )
+    st.plotly_chart(fig_sentiment, use_container_width=True)
+
+    if "title" in news.columns:
+        st.markdown("#### 5 Berita Ekonomi Teratas")
+        display_cols = [c for c in ["date", "source", "title", "sentiment_cat"] if c in news.columns]
+        recent_news = news.sort_values("date", ascending=False).head(5)
+        st.dataframe(recent_news[display_cols], use_container_width=True, hide_index=True)
+
+# ============================================================
+# 13. DAFTAR DATASET
+# ============================================================
+
+st.write("")
+st.write("")
+
+st.markdown("""
+<div class="section-label">DATA YANG DIPAKAI</div>
+<div class="section-title">Daftar Dataset Kita</div>
+<div class="section-description">Ini 6 file data yang dipakai buat nampilin semua grafik di dashboard.</div>
+""", unsafe_allow_html=True)
+
+data_summary = []
+for filename, df in datasets.items():
+    if df is not None:
+        data_summary.append({
+            "Nama File": filename,
+            "Jumlah Baris": f"{len(df):,}",
+            "Status": "Siap dipakai"
+        })
     else:
-        st.warning("File `recession_probability.csv` belum ditemukan.")
+        data_summary.append({
+            "Nama File": filename,
+            "Jumlah Baris": "-",
+            "Status": "Belum di-upload"
+        })
 
-with g2:
-    if df_yield is not None and date_yield is not None:
-        y_col = df_yield.select_dtypes(include='number').columns[0]
-        fig_y = px.line(
-            df_yield, x=date_yield, y=y_col,
-            title="<b>Yield Curve Spread (Inversi &lt; 0 = Waspada)</b>",
-            template="plotly_white",
-            color_discrete_sequence=["#0284c7"]
-        )
-        fig_y.add_hline(y=0, line_dash="dash", line_color="#f59e0b", annotation_text="Batas Inversi (0%)")
-        fig_y.update_layout(height=370, margin=dict(l=15, r=15, t=50, b=15), hovermode="x unified")
-        st.plotly_chart(fig_y, use_container_width=True)
-    else:
-        st.warning("File `yield_curve.csv` belum ditemukan.")
+st.dataframe(pd.DataFrame(data_summary), use_container_width=True, hide_index=True)
 
-# 9. STATUS DATASET
-st.markdown('<div class="section-title">🗂️ Status Dataset Terhubung</div>', unsafe_allow_html=True)
-dataset_info = [
-    ("recession_probability.csv", "Probabilitas resesi AS", df_rec),
-    ("yield_curve.csv", "Kurva imbal hasil obligasi AS", df_yield),
-    ("credit_spreads.csv", "Spread kredit korporasi", df_credit),
-    ("gdp_growth.csv", "Pertumbuhan GDP AS", df_gdp),
-    ("macro_indicators.csv", "Indikator makroekonomi pendukung", df_macro),
-    ("macro_news_sentiment.csv", "Skor sentimen berita makro", df_sent),
-]
+# ============================================================
+# 14. CATATAN PENTING
+# ============================================================
 
-rows = [
-    {
-        "Nama File": fname,
-        "Deskripsi": desc,
-        "Jumlah Baris": len(df) if df is not None else 0,
-        "Jumlah Kolom": len(df.columns) if df is not None else 0,
-        "Status": "✅ Terhubung" if df is not None else "❌ Tidak Ditemukan"
-    }
-    for fname, desc, df in dataset_info
-]
-st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+st.write("")
+st.write("")
 
-st.caption("© 2026 Proyek Kelompok E | US Recession Probability Tracker (2000–Present) • Dibuat dengan Streamlit & Plotly")
+st.markdown("""
+<div class="why-box">
+<h3>⚠️ Catatan Kecil (Disclaimer)</h3>
+<p>Website ini dibuat untuk keperluan belajar, analisis, dan tugas kuliah. Angka peluang resesi di sini dihitung berdasarkan data dan model yang tersedia di dataset.</p>
+<p>Jadi, jangan dianggap sebagai ramalan pasti soal masa depan ya—karena data ekonomi juga bisa direvisi atau berubah sewaktu-waktu.</p>
+<p>Dashboard ini bukan ajakan atau saran untuk beli/jual aset investasi.</p>
+</div>
+""", unsafe_allow_html=True)
+
+# ============================================================
+# 15. FOOTER
+# ============================================================
+
+st.markdown("""
+<div class="footer">
+<b>PELACAK PROBABILITAS RESESI AS</b><br>
+Baca Arah Ekonomi Lewat Data.<br><br>
+Analisis Historis | 2000 – Sekarang<br>
+Dibuat dengan Python, Streamlit, Pandas & Plotly
+</div>
+""", unsafe_allow_html=True)
