@@ -2,420 +2,558 @@
 # vim:fenc=utf-8
 #
 # Copyleft © 2026 Kelompok E <anung@trisakti.ac.id>
-# 2026-12-17 15:18
+# 2026-12-17 16:53
 # Distributed under terms of the MIT license.
-
-"""
-Halaman 3 (Visualisasi Mendalam & Pola Risiko) - US Recession Probability Tracker (2000–Present)
-"""
 
 import streamlit as st
 import pandas as pd
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-import os
+from pathlib import Path
+from io import BytesIO
 
-# 1. Konfigurasi Halaman
+# ============================================================
+# 1. PAGE CONFIGURATION
+# ============================================================
+
 st.set_page_config(
-    page_title="Visualisasi Mendalam | US Recession Probability Tracker",
-    page_icon="📊",
+    page_title="Visualisasi | US Recession Probability Tracker",
+    page_icon="📈",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# 2. Custom CSS (Modern, Colorful & High Contrast - Senada dengan Page 1 & 2)
+# ============================================================
+# 2. CUSTOM CSS - MODERN FINANCIAL DESIGN (MATCHING PAGE 1 & 2)
+# ============================================================
+
 st.markdown("""
 <style>
-    /* Hero Banner Gradasi Teal-Rose-Navy untuk Halaman Visualisasi */
-    .viz-hero {
-        background: linear-gradient(135deg, #0f172a 0%, #be123c 55%, #f97316 100%);
-        padding: 2rem 2.2rem;
-        border-radius: 18px;
-        color: white !important;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 25px rgba(190, 18, 60, 0.25);
-        border: 1px solid rgba(255,255,255,0.14);
-    }
-    .hero-badge {
-        display: inline-block;
-        background: rgba(255, 255, 255, 0.18);
-        border: 1px solid rgba(255, 255, 255, 0.55);
-        color: #fff7ed;
-        padding: 4px 14px;
-        border-radius: 50px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        margin-bottom: 10px;
-    }
-    .hero-title {
-        font-size: 2.25rem;
-        font-weight: 800;
-        margin: 0;
-        color: #ffffff !important;
-        line-height: 1.2;
-    }
-    .hero-sub {
-        font-size: 1rem;
-        color: #ffedd5 !important;
-        margin-top: 8px;
-        max-width: 820px;
-        line-height: 1.5;
-    }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;600;700;800&display=swap');
 
-    /* Section Title */
-    .section-title {
-        font-size: 1.32rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 1.4rem 0 0.7rem 0;
-        padding-bottom: 6px;
-        border-bottom: 2px solid #e2e8f0;
-    }
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
 
-    /* Insight Card Berwarna */
-    .viz-insight {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-left: 6px solid #e11d48;
-        border-radius: 12px;
-        padding: 1rem 1.25rem;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-        margin-bottom: 1rem;
-        height: 100%;
-    }
-    .viz-insight.blue   { border-left-color: #0284c7; }
-    .viz-insight.purple { border-left-color: #7c3aed; }
-    .viz-insight.amber  { border-left-color: #d97706; }
-    .viz-insight h4 {
-        color: #0f172a !important;
-        margin: 0 0 6px 0;
-        font-size: 1.02rem;
-        font-weight: 700;
-    }
-    .viz-insight p {
-        color: #475569 !important;
-        margin: 0;
-        font-size: 0.9rem;
-        line-height: 1.5;
-    }
+.stApp {
+    background: linear-gradient(135deg, #f4f8ff, #f9f7ff, #ffffff);
+    color: #172554;
+}
 
-    /* Mini KPI Pill */
-    .pill-card {
-        border-radius: 14px;
-        padding: 1rem 1.2rem;
-        color: white !important;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
-        margin-bottom: 1rem;
-    }
-    .pill-rose   { background: linear-gradient(135deg, #e11d48, #fb7185); }
-    .pill-indigo { background: linear-gradient(135deg, #4f46e5, #818cf8); }
-    .pill-teal   { background: linear-gradient(135deg, #0d9488, #2dd4bf); }
-    .pill-orange { background: linear-gradient(135deg, #ea580c, #fb923c); }
-    .pill-label  { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; opacity: 0.92; color: #fff !important; }
-    .pill-val    { font-size: 1.75rem; font-weight: 800; margin: 4px 0; color: #fff !important; }
-    .pill-sub    { font-size: 0.8rem; opacity: 0.9; color: #fff !important; }
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1450px;
+}
+
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #eaf2ff, #f5f0ff);
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.hero {
+    background:
+    radial-gradient(circle at 85% 20%, rgba(139,92,246,.5), transparent 32%),
+    linear-gradient(120deg, #102c70 0%, #2563eb 55%, #7161d9 100%);
+    border-radius: 28px;
+    padding: 42px 45px;
+    color: white;
+    box-shadow: 0 18px 45px rgba(37,99,235,.20);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero:after {
+    content: "CHARTS";
+    position: absolute;
+    right: 28px;
+    bottom: -52px;
+    font-family: Manrope;
+    font-weight: 800;
+    font-size: 160px;
+    color: rgba(255,255,255,.07);
+}
+
+.hero-label {
+    color: #bfdbfe;
+    letter-spacing: 3px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.hero h1 {
+    font-family: Manrope;
+    font-size: clamp(30px, 3.8vw, 48px);
+    line-height: 1.14;
+    font-weight: 800;
+    color: white;
+    margin-top: 14px;
+    margin-bottom: 12px;
+    max-width: 780px;
+}
+
+.hero p {
+    font-size: 16px;
+    line-height: 1.75;
+    color: #e0ecff;
+    max-width: 760px;
+}
+
+.hero-pill {
+    display: inline-block;
+    padding: 8px 15px;
+    margin: 12px 6px 0 0;
+    border-radius: 30px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.26);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.section-label {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+}
+
+.section-title {
+    color: #172554;
+    font-family: Manrope;
+    font-size: 27px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.section-description {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.kpi-card {
+    background: white;
+    padding: 20px 22px;
+    border-radius: 20px;
+    border: 1px solid #e5edfa;
+    box-shadow: 0 8px 25px rgba(30,64,175,.06);
+    min-height: 130px;
+}
+
+.kpi-label {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.kpi-value {
+    font-family: Manrope;
+    font-size: 28px;
+    font-weight: 800;
+    color: #172554;
+    margin-top: 8px;
+}
+
+.kpi-note {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.insight-box {
+    background: linear-gradient(110deg, #e8f2ff, #f0eaff);
+    border: 1px solid #dce8ff;
+    border-left: 5px solid #2563eb;
+    padding: 18px 22px;
+    border-radius: 16px;
+    margin: 10px 0 18px 0;
+}
+
+.insight-box b {
+    color: #172554;
+}
+
+.insight-box p {
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 4px 0 0 0;
+}
+
+.footer {
+    text-align: center;
+    padding: 30px;
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.8;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# 3. Fungsi Load & Gabungkan Semua Dataset Secara Otomatis
-@st.cache_data
-def load_and_monthly(filename, prefix):
-    if not os.path.exists(filename):
-        return None
-    df = pd.read_csv(filename)
-    date_cols = [c for c in df.columns if any(k in c.lower() for k in ['date', 'time', 'period'])]
-    if not date_cols:
-        return None
-    dcol = date_cols[0]
-    df[dcol] = pd.to_datetime(df[dcol], errors='coerce')
-    df = df.dropna(subset=[dcol]).sort_values(dcol)
-    num_cols = df.select_dtypes(include='number').columns.tolist()
-    if not num_cols:
-        return None
-    df = df[[dcol] + num_cols].copy()
-    df["month"] = df[dcol].dt.to_period("M").dt.to_timestamp()
-    # Rata-rata per bulan agar semua frekuensi (harian/bulanan/kuartalan) sinkron
-    df_m = df.groupby("month", as_index=False)[num_cols].mean()
-    # Beri nama yang jelas jika hanya 1 kolom numerik
-    rename_map = {}
-    for c in num_cols:
-        rename_map[c] = c if c.lower().startswith(prefix.lower()) else f"{prefix}: {c}"
-    df_m = df_m.rename(columns=rename_map)
-    return df_m
+# ============================================================
+# 3. SIDEBAR
+# ============================================================
 
-@st.cache_data
-def build_master_df():
-    sources = [
-        ("recession_probability.csv", "Recession"),
-        ("yield_curve.csv", "Yield"),
-        ("credit_spreads.csv", "Credit"),
-        ("gdp_growth.csv", "GDP"),
-        ("macro_indicators.csv", "Macro"),
-        ("macro_news_sentiment.csv", "Sentiment"),
-    ]
-    master = None
-    for fname, pref in sources:
-        sub = load_and_monthly(fname, pref)
-        if sub is not None:
-            if master is None:
-                master = sub
-            else:
-                master = pd.merge(master, sub, on="month", how="outer")
-    if master is not None:
-        master = master.sort_values("month").reset_index(drop=True)
-        # Isi gap kuartalan GDP secara forward-fill terbatas agar korelasi & radar tetap penuh
-        master = master.ffill(limit=3)
-    return master
+st.sidebar.markdown("""
+# 📊 ECONOMIC OUTLOOK
 
-master = build_master_df()
+### Visualisasi Analitik
 
-# 4. HERO SECTION
-st.markdown("""
-<div class="viz-hero">
-    <div class="hero-badge">📊 PAGE 3 • VISUALISASI MENDALAM &amp; POLA RISIKO</div>
-    <div class="hero-title">Visualisasi Mendalam: Anatomi Risiko Resesi AS</div>
-    <div class="hero-sub">
-        Analisis visual hubungan antarindikator makroekonomi, perbandingan kondisi <b>Risiko Tinggi vs Normal</b> (Profil DNA), peta korelasi (Heatmap), serta eksplorasi tren historis sejak tahun 2000.
-    </div>
+Eksplorasi grafik interaktif lintas indikator ekonomi AS: probabilitas resesi, yield curve, credit spreads, GDP, dan sentimen berita.
+
+---
+""")
+
+# ============================================================
+# 4. DATA LOADING
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
+
+def load_dataset(candidate_names):
+    for name in candidate_names:
+        for path in [
+            BASE_DIR / name,
+            BASE_DIR / "data" / name,
+            Path.cwd() / name,
+            Path.cwd() / "data" / name
+        ]:
+            if path.exists():
+                df = pd.read_csv(path)
+                if "date" in df.columns:
+                    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+                    df = df.dropna(subset=["date"]).sort_values("date").reset_index(drop=True)
+                return df
+    return None
+
+rp = load_dataset(["recession_probability.csv", "recession_probability_2.csv"])
+yc = load_dataset(["yield_curve.csv", "yield_curve_2.csv"])
+credit = load_dataset(["credit_spreads.csv", "credit_spreads_2.csv"])
+gdp = load_dataset(["gdp_growth.csv", "gdp_growth_2.csv"])
+macro = load_dataset(["macro_indicators.csv", "macro_indicators_2.csv"])
+news = load_dataset(["macro_news_sentiment.csv", "macro_news_sentiment_2.csv"])
+
+if rp is None:
+    st.error("File `recession_probability.csv` belum ditemukan di folder proyek.")
+    st.stop()
+
+# Filter tahun global di sidebar
+min_year = int(rp["date"].dt.year.min())
+max_year = int(rp["date"].dt.year.max())
+year_range = st.sidebar.slider(
+    "🗓️ Filter Rentang Tahun:",
+    min_value=min_year,
+    max_value=max_year,
+    value=(min_year, max_year)
+)
+
+def filter_by_year(df):
+    if df is None or "date" not in df.columns:
+        return df
+    return df[(df["date"].dt.year >= year_range[0]) & (df["date"].dt.year <= year_range[1])].copy()
+
+rp_f = filter_by_year(rp)
+yc_f = filter_by_year(yc)
+credit_f = filter_by_year(credit)
+gdp_f = filter_by_year(gdp)
+macro_f = filter_by_year(macro)
+news_f = filter_by_year(news)
+
+# ============================================================
+# 5. HERO SECTION & BANNER IMAGE
+# ============================================================
+
+st.markdown(f"""
+<div class="hero">
+<div class="hero-label">INTERACTIVE ANALYTICS &nbsp; | &nbsp; VISUALISASI DATA</div>
+<h1>Visualisasi Risiko Resesi<br>& Indikator Makro AS</h1>
+<p>Analisis visual komprehensif untuk membaca sinyal perlambatan ekonomi Amerika Serikat dari pergerakan kurva imbal hasil, tekanan pasar kredit, pertumbuhan GDP, pasar tenaga kerja, dan sentimen berita.</p>
+<span class="hero-pill">📈 Period: {year_range[0]} – {year_range[1]}</span>
+<span class="hero-pill">🔗 Multi-Indicator Analysis</span>
+<span class="hero-pill">💡 Interactive Plotly Charts</span>
 </div>
 """, unsafe_allow_html=True)
 
-if master is None or master.empty:
-    st.error("Dataset belum ditemukan di folder proyek. Pastikan file CSV (`recession_probability.csv`, `yield_curve.csv`, dll.) berada di satu folder dengan `page3.py`.")
-    st.stop()
+st.write("")
 
-# Filter Rentang Tahun di Sidebar / Atas
-min_y = int(master["month"].dt.year.min())
-max_y = int(master["month"].dt.year.max())
-year_range = st.slider("🗓️ Pilih Rentang Tahun Analisis:", min_y, max_y, (min_y, max_y))
-df_v = master[(master["month"].dt.year >= year_range[0]) & (master["month"].dt.year <= year_range[1])].copy()
+# Tampilkan gambar banner jika tersedia di folder
+banner_path = None
+for fname in ["viz_banner.jpg", "viz_banner.png", "viz_banner.jpeg"]:
+    for candidate in [BASE_DIR / fname, Path.cwd() / fname]:
+        if candidate.exists():
+            banner_path = str(candidate)
+            break
+    if banner_path:
+        break
 
-num_cols = [c for c in df_v.columns if c != "month" and df_v[c].notna().sum() > 3]
-rec_cols = [c for c in num_cols if c.startswith("Recession:")]
-rec_col = rec_cols[0] if rec_cols else num_cols[0]
+if banner_path:
+    st.image(banner_path, use_container_width=True)
 
-# Threshold status risiko resesi
-default_thresh = float(np.nanpercentile(df_v[rec_col], 75)) if df_v[rec_col].notna().any() else 0.3
-df_v["Status_Risiko"] = np.where(df_v[rec_col] >= default_thresh, "Risiko Tinggi (Waspada)", "Kondisi Normal")
+st.write("")
 
-# 5. MINI KPI STRIP
-high_pct = (df_v["Status_Risiko"] == "Risiko Tinggi (Waspada)").mean() * 100
-corr_with_rec = df_v[num_cols].corr()[rec_col].drop(rec_col, errors="ignore").dropna()
-top_pos = corr_with_rec.idxmax() if not corr_with_rec.empty else "N/A"
-top_pos_val = corr_with_rec.max() if not corr_with_rec.empty else 0
+# ============================================================
+# 6. QUICK VISUAL KPI SUMMARY
+# ============================================================
 
-p1, p2, p3, p4 = st.columns(4)
-with p1:
+avg_prob = rp_f["recession_probability"].mean() if "recession_probability" in rp_f.columns else 0
+max_prob = rp_f["recession_probability"].max() if "recession_probability" in rp_f.columns else 0
+inv_months = int((yc_f["t10y2y"] < 0).sum()) if (yc_f is not None and "t10y2y" in yc_f.columns) else 0
+tech_rec_q = int((gdp_f["technical_recession"] == 1).sum()) if (gdp_f is not None and "technical_recession" in gdp_f.columns) else 0
+
+k1, k2, k3, k4 = st.columns(4)
+with k1:
     st.markdown(f"""
-    <div class="pill-card pill-rose">
-        <div class="pill-label">🚨 Bulan Risiko Tinggi</div>
-        <div class="pill-val">{high_pct:.1f}%</div>
-        <div class="pill-sub">Ambang ≥ {default_thresh:.2f}</div>
-    </div>
-    """, unsafe_allow_html=True)
-with p2:
+<div class="kpi-card">
+<div class="kpi-label">RATA-RATA PROBABILITAS</div>
+<div class="kpi-value" style="color:#2563eb">{avg_prob:.1f}%</div>
+<div class="kpi-note">Periode {year_range[0]}–{year_range[1]}</div>
+</div>
+""", unsafe_allow_html=True)
+
+with k2:
     st.markdown(f"""
-    <div class="pill-card pill-indigo">
-        <div class="pill-label">📅 Total Bulan Dianalisis</div>
-        <div class="pill-val">{len(df_v):,}</div>
-        <div class="pill-sub">Periode {year_range[0]}–{year_range[1]}</div>
-    </div>
-    """, unsafe_allow_html=True)
-with p3:
+<div class="kpi-card">
+<div class="kpi-label">PUNCAK RISIKO TERTINGGI</div>
+<div class="kpi-value" style="color:#dc2626">{max_prob:.1f}%</div>
+<div class="kpi-note">Nilai maksimum periode terpilih</div>
+</div>
+""", unsafe_allow_html=True)
+
+with k3:
     st.markdown(f"""
-    <div class="pill-card pill-teal">
-        <div class="pill-label">🔗 Total Indikator Aktif</div>
-        <div class="pill-val">{len(num_cols)}</div>
-        <div class="pill-sub">Dari seluruh CSV terhubung</div>
-    </div>
-    """, unsafe_allow_html=True)
-with p4:
-    short_name = top_pos.split(": ")[-1][:18] if top_pos != "N/A" else "N/A"
+<div class="kpi-card">
+<div class="kpi-label">BULAN INVERSI 10Y–2Y</div>
+<div class="kpi-value" style="color:#7c3aed">{inv_months} Bln</div>
+<div class="kpi-note">Saat spread &lt; 0%</div>
+</div>
+""", unsafe_allow_html=True)
+
+with k4:
     st.markdown(f"""
-    <div class="pill-card pill-orange">
-        <div class="pill-label">🔥 Korelasi Positif Terkuat</div>
-        <div class="pill-val">{top_pos_val:+.2f}</div>
-        <div class="pill-sub">{short_name}</div>
-    </div>
-    """, unsafe_allow_html=True)
+<div class="kpi-card">
+<div class="kpi-label">KUARTAL RESESI TEKNIS</div>
+<div class="kpi-value" style="color:#0891b2">{tech_rec_q} Qtr</div>
+<div class="kpi-note">Berdasarkan technical_recession</div>
+</div>
+""", unsafe_allow_html=True)
 
-# 6. BARIS UTAMA: RADAR CHART (PROFIL DNA) & CORRELATION HEATMAP (Sesuai Layout Contoh!)
-st.markdown('<div class="section-title">🧬 Profil DNA &amp; Peta Korelasi Antarindikator</div>', unsafe_allow_html=True)
+st.write("")
 
-col_left, col_right = st.columns(2)
+# ============================================================
+# 7. TABS VISUALISASI UTAMA
+# ============================================================
 
-with col_left:
-    st.markdown("#### Profil DNA: Risiko Tinggi vs Kondisi Normal")
-    st.caption("Perbandingan rata-rata indikator utama (dinormalisasi ke skala 0–100):")
-    radar_candidates = [c for c in num_cols if c != rec_col][:8]
-    if len(radar_candidates) >= 3:
-        # Normalisasi Min-Max 0-100 agar semua indikator bisa dibandingkan dalam 1 radar
-        norm_df = df_v[radar_candidates].copy()
-        for c in radar_candidates:
-            cmin, cmax = norm_df[c].min(), norm_df[c].max()
-            norm_df[c] = ((norm_df[c] - cmin) / (cmax - cmin) * 100) if cmax > cmin else 50
-        norm_df["Status_Risiko"] = df_v["Status_Risiko"].values
-
-        grp = norm_df.groupby("Status_Risiko")[radar_candidates].mean()
-        labels = [c.split(": ")[-1][:20] for c in radar_candidates]
-
-        fig_radar = go.Figure()
-        if "Risiko Tinggi (Waspada)" in grp.index:
-            vals_h = grp.loc["Risiko Tinggi (Waspada)"].tolist()
-            fig_radar.add_trace(go.Scatterpolar(
-                r=vals_h + [vals_h[0]],
-                theta=labels + [labels[0]],
-                fill="toself",
-                name="Risiko Tinggi (Waspada)",
-                line=dict(color="#e11d48", width=3),
-                fillcolor="rgba(225, 29, 72, 0.25)"
-            ))
-        if "Kondisi Normal" in grp.index:
-            vals_n = grp.loc["Kondisi Normal"].tolist()
-            fig_radar.add_trace(go.Scatterpolar(
-                r=vals_n + [vals_n[0]],
-                theta=labels + [labels[0]],
-                fill="toself",
-                name="Kondisi Normal",
-                line=dict(color="#06b6d4", width=3),
-                fillcolor="rgba(6, 182, 212, 0.22)"
-            ))
-
-        fig_radar.update_layout(
-            polar=dict(radialaxis=dict(visible=True, range=[0, 100])),
-            height=430,
-            margin=dict(l=40, r=40, t=30, b=40),
-            legend=dict(orientation="h", yanchor="bottom", y=-0.18, xanchor="center", x=0.5),
-            template="plotly_white"
-        )
-        st.plotly_chart(fig_radar, use_container_width=True)
-    else:
-        st.info("Dibutuhkan minimal 3 indikator numerik berbeda untuk menampilkan Radar Chart.")
-
-with col_right:
-    st.markdown("#### Peta Korelasi Antarvariabel Utama")
-    st.caption(f"Menunjukkan kekuatan hubungan linier antarindikator terhadap `{rec_col}`:")
-    heat_cols = [rec_col] + [c for c in num_cols if c != rec_col][:9]
-    corr_mat = df_v[heat_cols].corr().round(2)
-    short_labels = [c.split(": ")[-1][:18] for c in heat_cols]
-    corr_mat.index = short_labels
-    corr_mat.columns = short_labels
-
-    fig_heat = px.imshow(
-        corr_mat,
-        text_auto=True,
-        color_continuous_scale="RdBu_r",
-        zmin=-1, zmax=1,
-        aspect="auto",
-        labels=dict(color="Korelasi")
-    )
-    fig_heat.update_layout(
-        height=430,
-        margin=dict(l=10, r=10, t=30, b=10),
-        template="plotly_white"
-    )
-    st.plotly_chart(fig_heat, use_container_width=True)
-
-# 7. ANALISIS INTERAKTIF LANJUTAN (TABS)
-st.markdown('<div class="section-title">🔬 Eksplorasi Hubungan &amp; Tren Multi-Indikator</div>', unsafe_allow_html=True)
-
-t1, t2, t3 = st.tabs([
-    "📉 Bandingkan Dua Indikator",
-    "🎯 Scatter Plot Risiko Resesi",
-    "🔥 Peringkat Pendorong Risiko"
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "📉 Probabilitas & Sub-Skor",
+    "📐 Yield Curve & Inversi",
+    "💳 Credit Spreads",
+    "📊 GDP & Makroekonomi",
+    "📰 Sentimen Berita & Korelasi"
 ])
 
-with t1:
-    c_sel1, c_sel2 = st.columns(2)
-    with c_sel1:
-        ind_a = st.selectbox("Indikator Utama (Sumbu Kiri):", num_cols, index=0)
-    with c_sel2:
-        default_b = 1 if len(num_cols) > 1 else 0
-        ind_b = st.selectbox("Indikator Pembanding (Sumbu Kanan):", num_cols, index=default_b)
+# --- TAB 1: RECESSION PROBABILITY & SUB-SCORES ---
+with tab1:
+    st.markdown("""
+<div class="section-label">RECESSION TRACKING</div>
+<div class="section-title">Probabilitas Resesi & Kontribusi Risiko</div>
+""", unsafe_allow_html=True)
 
-    fig_dual = go.Figure()
-    fig_dual.add_trace(go.Scatter(
-        x=df_v["month"], y=df_v[ind_a],
-        name=ind_a, line=dict(color="#e11d48", width=2.5),
-        fill="tozeroy", fillcolor="rgba(225, 29, 72, 0.10)"
+    fig_rp = go.Figure()
+    fig_rp.add_hrect(y0=0, y1=30, fillcolor="#dcfce7", opacity=0.45, line_width=0)
+    fig_rp.add_hrect(y0=30, y1=50, fillcolor="#fef3c7", opacity=0.45, line_width=0)
+    fig_rp.add_hrect(y0=50, y1=70, fillcolor="#ffedd5", opacity=0.45, line_width=0)
+    fig_rp.add_hrect(y0=70, y1=100, fillcolor="#fee2e2", opacity=0.45, line_width=0)
+
+    fig_rp.add_trace(go.Scatter(
+        x=rp_f["date"], y=rp_f["recession_probability"],
+        mode="lines", name="Recession Probability (%)",
+        line=dict(color="#2563eb", width=3),
+        fill="tozeroy", fillcolor="rgba(37,99,235,0.08)"
     ))
-    fig_dual.add_trace(go.Scatter(
-        x=df_v["month"], y=df_v[ind_b],
-        name=ind_b, yaxis="y2", line=dict(color="#0284c7", width=2.5)
-    ))
-    fig_dual.update_layout(
-        title=f"<b>Perbandingan Tren: {ind_a} vs {ind_b}</b>",
-        yaxis=dict(title=ind_a, color="#e11d48"),
-        yaxis2=dict(title=ind_b, overlaying="y", side="right", color="#0284c7"),
-        hovermode="x unified",
-        height=400,
-        template="plotly_white",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
-        margin=dict(l=20, r=20, t=65, b=20)
+    fig_rp.update_layout(
+        height=400, paper_bgcolor="white", plot_bgcolor="white",
+        font=dict(family="DM Sans"), hovermode="x unified",
+        yaxis=dict(title="Probabilitas (%)", range=[0, 100], gridcolor="#e9eff8"),
+        xaxis=dict(title="Tahun", showgrid=False),
+        margin=dict(l=20, r=20, t=30, b=20)
     )
-    st.plotly_chart(fig_dual, use_container_width=True)
+    st.plotly_chart(fig_rp, use_container_width=True)
 
-with t2:
-    other_cols = [c for c in num_cols if c != rec_col]
-    if other_cols:
-        x_ind = st.selectbox("Pilih indikator untuk sumbu X terhadap Probabilitas Resesi:", other_cols)
-        fig_sc = px.scatter(
-            df_v.dropna(subset=[x_ind, rec_col]),
-            x=x_ind, y=rec_col,
-            color="Status_Risiko",
-            color_discrete_map={"Risiko Tinggi (Waspada)": "#e11d48", "Kondisi Normal": "#06b6d4"},
-            title=f"<b>Hubungan {x_ind} vs {rec_col}</b>",
-            hover_data=["month"],
-            template="plotly_white"
+    score_cols = [c for c in ["score_yc_10y2y", "score_yc_10y3m", "score_sahm", "score_gdp", "score_claims", "score_credit", "score_lei"] if c in rp_f.columns]
+    if score_cols:
+        st.markdown("#### Perbandingan Sub-Skor Indikator Risiko (Observasi Terakhir)")
+        latest_scores = rp_f[score_cols].dropna(how="all").iloc[-1]
+        score_df = pd.DataFrame({
+            "Indikator": [c.replace("score_", "").upper() for c in latest_scores.index],
+            "Skor": latest_scores.values
+        }).dropna()
+        fig_sc = px.bar(
+            score_df, x="Indikator", y="Skor", color="Skor",
+            color_continuous_scale=["#22c55e", "#f59e0b", "#ef4444"],
+            template="plotly_white", text_auto=".1f"
         )
-        fig_sc.update_layout(height=400, margin=dict(l=20, r=20, t=55, b=20))
+        fig_sc.update_layout(height=340, paper_bgcolor="white", plot_bgcolor="white", font=dict(family="DM Sans"))
         st.plotly_chart(fig_sc, use_container_width=True)
+
+# --- TAB 2: YIELD CURVE ---
+with tab2:
+    st.markdown("""
+<div class="section-label">BOND MARKET SIGNALS</div>
+<div class="section-title">Pergerakan Yield Curve & Sinyal Inversi</div>
+""", unsafe_allow_html=True)
+
+    if yc_f is not None:
+        c1, c2 = st.columns([3, 2])
+        with c1:
+            spread_cols = [c for c in ["t10y2y", "t10y3m"] if c in yc_f.columns]
+            fig_yc = go.Figure()
+            colors = {"t10y2y": "#2563eb", "t10y3m": "#7c3aed"}
+            for sc in spread_cols:
+                fig_yc.add_trace(go.Scatter(
+                    x=yc_f["date"], y=yc_f[sc], name=sc.upper(),
+                    mode="lines", line=dict(color=colors.get(sc, "#0891b2"), width=2.5)
+                ))
+            fig_yc.add_hline(y=0, line_dash="dash", line_color="#dc2626", annotation_text="Batas Inversi (0%)")
+            fig_yc.update_layout(
+                title="<b>Treasury Spread: 10Y–2Y & 10Y–3M</b>",
+                height=390, paper_bgcolor="white", plot_bgcolor="white",
+                font=dict(family="DM Sans"), hovermode="x unified",
+                yaxis=dict(title="Spread (pp)", gridcolor="#e9eff8")
+            )
+            st.plotly_chart(fig_yc, use_container_width=True)
+
+        with c2:
+            maturities = [("3M", "gs3m"), ("1Y", "gs1"), ("2Y", "gs2"), ("5Y", "gs5"), ("10Y", "gs10"), ("30Y", "gs30")]
+            avail = [(lbl, col) for lbl, col in maturities if col in yc_f.columns]
+            if avail:
+                last_row = yc_f.dropna(subset=[c for _, c in avail], how="all").iloc[-1]
+                curve_df = pd.DataFrame({
+                    "Tenor": [lbl for lbl, _ in avail],
+                    "Yield (%)": [last_row[col] for _, col in avail]
+                })
+                fig_curve = px.line(
+                    curve_df, x="Tenor", y="Yield (%)", markers=True,
+                    title=f"<b>Snapshot Kurva Imbal Hasil ({last_row['date']:%b %Y})</b>",
+                    color_discrete_sequence=["#0891b2"], template="plotly_white"
+                )
+                fig_curve.update_traces(line=dict(width=3), marker=dict(size=9))
+                fig_curve.update_layout(height=390, paper_bgcolor="white", plot_bgcolor="white", font=dict(family="DM Sans"))
+                st.plotly_chart(fig_curve, use_container_width=True)
+
+        st.markdown("""
+<div class="insight-box">
+<b>💡 Cara Membaca Yield Curve:</b> Saat spread <b>T10Y2Y</b> atau <b>T10Y3M</b> turun di bawah <b>0 (inversi)</b>, suku bunga jangka pendek lebih tinggi dari jangka panjang. Secara historis, kondisi ini kerap mendahului resesi AS.
+</div>
+""", unsafe_allow_html=True)
     else:
-        st.info("Belum ada indikator tambahan untuk Scatter Plot.")
+        st.warning("File `yield_curve.csv` belum ditemukan.")
 
-with t3:
-    if not corr_with_rec.empty:
-        rank_df = corr_with_rec.sort_values().reset_index()
-        rank_df.columns = ["Indikator", "Korelasi"]
-        rank_df["Arah"] = np.where(rank_df["Korelasi"] >= 0, "Positif (Searah Risiko)", "Negatif (Berlawanan)")
-        fig_rank = px.bar(
-            rank_df, x="Korelasi", y="Indikator", orientation="h",
-            color="Arah",
-            color_discrete_map={"Positif (Searah Risiko)": "#e11d48", "Negatif (Berlawanan)": "#0284c7"},
-            title=f"<b>Peringkat Korelasi terhadap {rec_col}</b>",
-            template="plotly_white"
-        )
-        fig_rank.add_vline(x=0, line_dash="dash", line_color="#64748b")
-        fig_rank.update_layout(height=420, margin=dict(l=20, r=20, t=55, b=20))
-        st.plotly_chart(fig_rank, use_container_width=True)
+# --- TAB 3: CREDIT SPREADS ---
+with tab3:
+    st.markdown("""
+<div class="section-label">CORPORATE CREDIT RISK</div>
+<div class="section-title">Tekanan Pasar Kredit & Corporate Spreads</div>
+""", unsafe_allow_html=True)
+
+    if credit_f is not None:
+        cr_cols = [c for c in ["baa_10y_spread", "aaa_10y_spread", "baa_aaa_spread", "hy_oas", "ig_oas"] if c in credit_f.columns]
+        chosen_cr = st.multiselect("Pilih indikator Credit Spread:", cr_cols, default=cr_cols[:3])
+        if chosen_cr:
+            fig_cr = px.line(
+                credit_f, x="date", y=chosen_cr,
+                title="<b>Tren Credit Spreads dari Waktu ke Waktu</b>",
+                template="plotly_white",
+                color_discrete_sequence=["#7c3aed", "#2563eb", "#0891b2", "#e11d48", "#d97706"]
+            )
+            fig_cr.update_layout(height=420, paper_bgcolor="white", plot_bgcolor="white", font=dict(family="DM Sans"), hovermode="x unified")
+            st.plotly_chart(fig_cr, use_container_width=True)
     else:
-        st.info("Data korelasi belum cukup untuk ditampilkan.")
+        st.warning("File `credit_spreads.csv` belum ditemukan.")
 
-# 8. KARTU INTERPRETASI SINGKAT
-st.markdown('<div class="section-title">💡 Cara Membaca Visualisasi Ini</div>', unsafe_allow_html=True)
-i1, i2, i3 = st.columns(3)
-with i1:
+# --- TAB 4: GDP & MACRO INDICATORS ---
+with tab4:
     st.markdown("""
-    <div class="viz-insight">
-        <h4>🧬 Radar Chart (Profil DNA)</h4>
-        <p>Semakin lebar area merah muda (<b>Risiko Tinggi</b>) dibanding area biru (<b>Normal</b>), semakin jelas indikator tersebut melonjak saat tekanan resesi meningkat.</p>
-    </div>
-    """, unsafe_allow_html=True)
-with i2:
-    st.markdown("""
-    <div class="viz-insight blue">
-        <h4>🔥 Peta Korelasi (Heatmap)</h4>
-        <p>Warna <b>merah pekat</b> mendekati <b>+1</b> berarti searah dengan kenaikan risiko resesi; warna <b>biru pekat</b> mendekati <b>-1</b> berarti bergerak berlawanan arah.</p>
-    </div>
-    """, unsafe_allow_html=True)
-with i3:
-    st.markdown("""
-    <div class="viz-insight amber">
-        <h4>📉 Dual-Axis Trend</h4>
-        <p>Gunakan tab <i>Bandingkan Dua Indikator</i> untuk melihat apakah <b>Yield Curve</b> atau <b>Credit Spread</b> bergerak lebih dulu sebelum probabilitas resesi naik.</p>
-    </div>
-    """, unsafe_allow_html=True)
+<div class="section-label">REAL ECONOMY</div>
+<div class="section-title">Pertumbuhan GDP & Indikator Makroekonomi</div>
+""", unsafe_allow_html=True)
 
-st.caption("© 2026 Proyek Kelompok E | Visualisasi Mendalam — US Recession Probability Tracker (2000–Present)")
+    m1, m2 = st.columns(2)
+    with m1:
+        if gdp_f is not None and "gdp_growth_qoq_ann" in gdp_f.columns:
+            gdp_plot = gdp_f.dropna(subset=["gdp_growth_qoq_ann"]).copy()
+            gdp_plot["Status"] = gdp_plot["gdp_growth_qoq_ann"].apply(lambda x: "Kontraksi (<0%)" if x < 0 else "Ekspansi (≥0%)")
+            fig_gdp = px.bar(
+                gdp_plot, x="date", y="gdp_growth_qoq_ann", color="Status",
+                color_discrete_map={"Kontraksi (<0%)": "#e11d48", "Ekspansi (≥0%)": "#16a34a"},
+                title="<b>Pertumbuhan GDP Riil Kuartalan (Annualized %)</b>",
+                template="plotly_white"
+            )
+            fig_gdp.update_layout(height=380, paper_bgcolor="white", plot_bgcolor="white", font=dict(family="DM Sans"))
+            st.plotly_chart(fig_gdp, use_container_width=True)
+
+    with m2:
+        if macro_f is not None:
+            macro_choices = [c for c in ["unemployment_rate", "cpi_yoy_pct", "core_cpi_yoy_pct", "core_pce_yoy_pct", "consumer_sentiment", "sahm_rule_indicator", "m2_yoy_pct"] if c in macro_f.columns]
+            if macro_choices:
+                pick_m = st.selectbox("Pilih Indikator Makro:", macro_choices, index=0)
+                fig_m = px.area(
+                    macro_f, x="date", y=pick_m,
+                    title=f"<b>Tren {pick_m}</b>",
+                    color_discrete_sequence=["#0891b2"], template="plotly_white"
+                )
+                fig_m.update_traces(line=dict(width=2.5), fillcolor="rgba(8,145,178,0.12)")
+                fig_m.update_layout(height=320, paper_bgcolor="white", plot_bgcolor="white", font=dict(family="DM Sans"), hovermode="x unified")
+                st.plotly_chart(fig_m, use_container_width=True)
+
+# --- TAB 5: NEWS SENTIMENT & CORRELATION ---
+with tab5:
+    st.markdown("""
+<div class="section-label">SENTIMENT & RELATIONSHIPS</div>
+<div class="section-title">Sentimen Berita Makro & Korelasi Indikator</div>
+""", unsafe_allow_html=True)
+
+    s1, s2 = st.columns(2)
+    with s1:
+        if news_f is not None and "sentiment_cat" in news_f.columns:
+            sent_cnt = news_f["sentiment_cat"].fillna("Unknown").astype(str).str.title().value_counts().reset_index()
+            sent_cnt.columns = ["Sentiment", "Articles"]
+            fig_pie = px.pie(
+                sent_cnt, names="Sentiment", values="Articles", hole=0.58,
+                title="<b>Proporsi Sentimen Berita Ekonomi</b>",
+                color_discrete_sequence=["#2563eb", "#7c3aed", "#0891b2", "#f59e0b", "#94a3b8"]
+            )
+            fig_pie.update_layout(height=370, paper_bgcolor="white", font=dict(family="DM Sans"))
+            st.plotly_chart(fig_pie, use_container_width=True)
+        else:
+            st.info("Data `macro_news_sentiment.csv` belum tersedia.")
+
+    with s2:
+        corr_cols = [c for c in ["recession_probability", "t10y2y", "t10y3m", "unemployment_rate", "cpi_yoy_pct", "baa_10y_spread", "gdp_growth_qoq_ann", "consumer_sentiment"] if c in rp_f.columns]
+        if len(corr_cols) >= 3:
+            corr_matrix = rp_f[corr_cols].corr()
+            fig_corr = px.imshow(
+                corr_matrix, text_auto=".2f", aspect="auto",
+                color_continuous_scale="RdBu_r", zmin=-1, zmax=1,
+                title="<b>Heatmap Korelasi Indikator Utama</b>"
+            )
+            fig_corr.update_layout(height=370, paper_bgcolor="white", font=dict(family="DM Sans"))
+            st.plotly_chart(fig_corr, use_container_width=True)
+
+# ============================================================
+# 8. FOOTER
+# ============================================================
+
+st.markdown("""
+<div class="footer">
+<b>US RECESSION PROBABILITY TRACKER</b><br>
+Visualisasi Analitik — Interactive Economic Charts & Signals<br><br>
+Historical Economic Analysis | 2000 – Present<br>
+Developed with Python, Streamlit, Pandas & Plotly
+</div>
+""", unsafe_allow_html=True)
